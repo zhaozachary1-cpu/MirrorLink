@@ -38,7 +38,20 @@
      screen->renderer = SDL_CreateRenderer(screen->window, NULL);
      if (!screen->renderer) {
          LOGE("Could not create renderer: %s", SDL_GetError());
-@@ -815,6 +817,7 @@
+@@ -615,8 +617,10 @@
+         goto error_destroy_renderer;
+     }
+ 
+-    ok = SDL_StartTextInput(screen->window);
+-    if (!ok) {
++    // HID forwards raw key presses to Android. A host IME may consume them
++    // during composition, while this keyboard ignores SDL text events.
++    if (params->kp && params->kp->ops->process_text
++            && !SDL_StartTextInput(screen->window)) {
+         LOGE("Could not enable text input: %s", SDL_GetError());
+         goto error_destroy_texture;
+     }
+@@ -813,6 +817,7 @@
      SDL_GL_DestroyContext(screen->gl_context);
  #endif
      SDL_DestroyRenderer(screen->renderer);
