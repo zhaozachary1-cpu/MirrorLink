@@ -5,6 +5,7 @@ import AppKit
 
 @MainActor
 final class MirrorSessionStore: ObservableObject {
+    @Published private(set) var connectionMethod: ConnectionMethod
     @Published private(set) var devices: [AndroidDevice] = []
     @Published private(set) var selectedDeviceIDs: Set<AndroidDevice.ID> = []
     @Published private(set) var sessionStates: [AndroidDevice.ID: MirrorSessionState] = [:]
@@ -49,7 +50,7 @@ final class MirrorSessionStore: ObservableObject {
     @Published private var failureMessages: [AndroidDevice.ID: LocalizedMessage] = [:]
     private let preferences: UserDefaults
     private let startupTimeout: TimeInterval
-    private let snapshotProvider: (ToolPaths) -> ADBSnapshot
+    private let snapshotProvider: (ToolPaths, ConnectionMethod) -> ADBSnapshot
     private var shuttingDown = false
     private var hasResolvedInitialSelection = false
     private var refreshRequested = false
@@ -66,8 +67,9 @@ final class MirrorSessionStore: ObservableObject {
             let frame = screen.visibleFrame
             return CGRect(x: frame.minX, y: primary.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
         },
-        snapshotProvider: @escaping (ToolPaths) -> ADBSnapshot = { ADBService(paths: $0).snapshot() }
+        snapshotProvider: @escaping (ToolPaths, ConnectionMethod) -> ADBSnapshot = { ADBService(paths: $0).snapshot(method: $1) }
     ) {
+        self.connectionMethod = ConnectionMethod(rawValue: preferences.string(forKey: "connectionMethod") ?? "") ?? .wired
         self.paths = paths
         self.preferences = preferences
         self.qualityProfile = .restored(from: preferences.string(forKey: MirrorQualityProfile.preferenceKey))
@@ -236,6 +238,10 @@ final class MirrorSessionStore: ObservableObject {
         }
     }
 
+    var devicesForConnectionMethod: [AndroidDevice] {
+        displayedDevices.filter(connectionMethod.accepts)
+    }
+
     var runningCount: Int { runningSessions.count }
 
     var startableSelectedCount: Int {
@@ -342,6 +348,15 @@ final class MirrorSessionStore: ObservableObject {
         persistSelection()
     }
 
+    func selectConnectionMethod(_ method: ConnectionMethod) {
+        guard method != connectionMethod else { return }
+        connectionMethod = method
+        preferences.set(method.rawValue, forKey: "connectionMethod")
+        devices.removeAll()
+        globalFailureMessage = nil
+        refresh()
+    }
+
     func refresh(silent: Bool = false) {
         guard !shuttingDown else { return }
         if isRefreshing {
@@ -356,15 +371,21 @@ final class MirrorSessionStore: ObservableObject {
 
         isRefreshing = true
         if !silent { appendLog(L10n.tr("正在扫描 USB / Wi-Fi 设备…")) }
+        let method = connectionMethod
         let provider = snapshotProvider
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let snapshot = provider(paths)
+            let snapshot = provider(paths, method)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.isRefreshing = false
                 guard !self.shuttingDown else { return }
 
-                let resolvedDevices = self.reconcileDeviceIdentities(snapshot.devices)
+                guard self.connectionMethod == method else {
+                    self.refreshRequested = false
+                    self.refresh()
+                    return
+                }
+                let resolvedDevices = self.reconcileDeviceIdentities(snapshot.rawRoutes.filter(method.accepts))
                 let changed = self.devices != resolvedDevices
                 self.devices = resolvedDevices
                 self.lastRefresh = Date()
@@ -397,7 +418,7 @@ final class MirrorSessionStore: ObservableObject {
 
     /// Only called after the wireless service verifies the exact target as ready.
     func connectAndMirror(_ device: AndroidDevice) {
-        guard !shuttingDown, device.isWireless, device.state == .ready else { return }
+        guard !shuttingDown, connectionMethod == .wireless, device.isWireless, device.state == .ready else { return }
         guard let device = reconcileDeviceIdentities([device]).first else { return }
         if let index = devices.firstIndex(where: { $0.id == device.id }) {
             devices[index] = device
@@ -910,9 +931,10 @@ final class MirrorSessionStore: ObservableObject {
                 self.failDevice(deviceID, message: L10n.message("无法启动：应用内置工具不存在。"))
                 return
             }
+            let method: ConnectionMethod = request.device.isWireless ? .wireless : .wired
             let provider = self.snapshotProvider
             DispatchQueue.global(qos: .utility).async { [weak self] in
-                let snapshot = provider(paths)
+                let snapshot = provider(paths, method)
                 DispatchQueue.main.async {
                     guard let self, !self.shuttingDown,
                           self.reconnectRequests[deviceID]?.token == request.token,
@@ -927,8 +949,10 @@ final class MirrorSessionStore: ObservableObject {
                     if let candidate = candidates.first {
                         var device = candidate
                         device.sessionIdentity = deviceID
-                        self.devices.removeAll { $0.id == deviceID }
-                        self.devices.append(device)
+                        if self.connectionMethod == method {
+                            self.devices.removeAll { $0.id == deviceID }
+                            self.devices.append(device)
+                        }
                         self.reconnectRequests[deviceID] = next
                         // Recovery starts a new process. Apply the latest saved
                         // choices (especially read-only mode), not stale options

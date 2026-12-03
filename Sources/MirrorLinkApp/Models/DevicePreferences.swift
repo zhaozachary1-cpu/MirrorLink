@@ -7,6 +7,7 @@ struct DevicePreferences: Codable, Equatable {
     var favorite = false
     var qualityProfile: MirrorQualityProfile?
     var audioEnabled = true
+    var useSDKKeyboard: Bool?
     var autoReconnect = false
     var presentationMode = false
     var alwaysOnTop = false

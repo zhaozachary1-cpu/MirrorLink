@@ -19,8 +19,8 @@ struct MirrorLinkApp: App {
         let paths = ToolPaths.discover()
         let backend = WirelessDebugBackend(paths: paths)
         wirelessBackend = backend
-        let sessions = MirrorSessionStore(paths: paths, snapshotProvider: { paths in
-            ADBService(paths: paths).snapshot(additionalSockets: backend.activeSocket.map { [$0] } ?? [])
+        let sessions = MirrorSessionStore(paths: paths, snapshotProvider: { paths, method in
+            ADBService(paths: paths).snapshot(method: method, additionalSockets: backend.activeSocket.map { [$0] } ?? [])
         })
         _store = StateObject(wrappedValue: sessions)
         let deviceTools = DeviceToolsStore(paths: sessions.paths)
@@ -83,9 +83,9 @@ struct MirrorLinkApp: App {
                 Button(L10n.tr("显示主窗口")) { openWindow(id: "main") }
                     .keyboardShortcut("0", modifiers: [.command])
                 Divider()
-                Button(L10n.tr("无线连接…")) { openWindow(id: "main"); wireless.open() }
+                Button(L10n.tr("无线连接…")) { store.selectConnectionMethod(.wireless); openWindow(id: "main"); wireless.open() }
                     .keyboardShortcut("w", modifiers: [.command, .shift])
-                Button(L10n.tr("刷新设备")) { store.refresh(); wireless.discover(preservingServices: true) }
+                Button(L10n.tr("刷新设备")) { store.refresh(); if store.connectionMethod == .wireless { wireless.discover(preservingServices: true) } }
                     .keyboardShortcut("r", modifiers: [.command])
 
                 Divider()

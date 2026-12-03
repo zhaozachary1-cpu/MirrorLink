@@ -50,7 +50,10 @@ struct ContentView: View {
                 window?.close()
             }
         })
-        .onAppear { store.refresh(); wireless.open() }
+        .onAppear { store.refresh(); if store.connectionMethod == .wireless { wireless.open() } }
+        .onChange(of: store.connectionMethod) { method in
+            if method == .wireless { wireless.open() } else { wireless.close() }
+        }
         .onDisappear { wireless.close() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
             guard let window = notification.object as? NSWindow, window === windowHandle.window else { return }
@@ -58,7 +61,7 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
             guard let window = notification.object as? NSWindow, window === windowHandle.window else { return }
-            wireless.open()
+            if store.connectionMethod == .wireless { wireless.open() }
         }
         .onReceive(Timer.publish(every: 3, on: .main, in: .common).autoconnect()) { _ in
             store.refresh(silent: true)

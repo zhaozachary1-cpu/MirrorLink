@@ -291,7 +291,7 @@ private final class SessionChecks {
     }
 
     func makeStore(_ source: SnapshotSource, timeout: TimeInterval = 4, preferences: UserDefaults? = nil) -> MirrorSessionStore {
-        let store = MirrorSessionStore(paths: paths, startupTimeout: timeout, preferences: preferences ?? makePreferences(), snapshotProvider: { _ in source.snapshot() })
+        let store = MirrorSessionStore(paths: paths, startupTimeout: timeout, preferences: preferences ?? makePreferences(), snapshotProvider: { _, _ in source.snapshot() })
         stores.append(store)
         return store
     }
@@ -519,7 +519,7 @@ private final class SessionChecks {
         try "not an executable".write(to: badExecutable, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: badExecutable.path)
         let badPaths = ToolPaths(root: root, adb: paths.adb, scrcpy: badExecutable, server: executable)
-        let badStore = MirrorSessionStore(paths: badPaths, preferences: makePreferences(), snapshotProvider: { _ in ADBSnapshot(devices: [a], diagnostics: []) })
+        let badStore = MirrorSessionStore(paths: badPaths, preferences: makePreferences(), snapshotProvider: { _, _ in ADBSnapshot(devices: [a], diagnostics: []) })
         stores.append(badStore)
         try await refresh(badStore)
         badStore.startMirroring()
@@ -534,19 +534,24 @@ private final class SessionChecks {
         try await refresh(mixedStore)
         mixedStore.startMirroring()
         try await wait("wired frame") { mixedStore.sessionState(for: wired) == .mirroring }
-        mixedSource.set([wifi])
+        mixedSource.set([wifi, wired], rawRoutes: [wired, wifi])
+        mixedStore.selectConnectionMethod(.wireless)
         mixedStore.connectAndMirror(wifi)
         try await refresh(mixedStore)
         try check(mixedStore.runningCount == 1 && launches(wifi.serial).isEmpty, "USB plus Wi-Fi same hardware never launches duplicate session")
         try check(mixedStore.displayedDevices.first?.transport == "USB", "existing process stays visibly pinned to its USB route")
+        try check(mixedStore.devices.count == 1 && mixedStore.devices.first?.isWireless == true
+            && mixedStore.devicesForConnectionMethod.isEmpty, "wireless choice keeps only Wi-Fi routes and never relabels the live USB mirror")
         mixedStore.stopMirroring(for: wifi.id)
         try await wait("stop old route") { !mixedStore.isMirroring }
         mixedStore.connectAndMirror(wifi)
         try await wait("Wi-Fi frame") { mixedStore.sessionState(for: wifi) == .mirroring }
         try check(launches(wifi.serial).count == 1 && mixedStore.displayedDevices.first?.isWireless == true, "stop/restart switches to verified Wi-Fi transport")
         let wiredPeer = device("WIRED-PEER", socket: "tcp:127.0.0.1:5038")
+        mixedStore.selectConnectionMethod(.wired)
         mixedSource.set([wifi, wiredPeer])
         try await refresh(mixedStore)
+        try check(mixedStore.devices.allSatisfy { !$0.isWireless }, "wired choice excludes Wi-Fi peers from start actions")
         mixedStore.startMirroring(for: wiredPeer.id)
         try await wait("mixed transports") { mixedStore.sessionState(for: wiredPeer) == .mirroring }
         try check(mixedStore.runningCount == 2, "USB and wireless phones mirror independently")
@@ -558,6 +563,7 @@ private final class SessionChecks {
         let identityStore = makeStore(identitySource)
         var lateIdentity = AndroidDevice(serial: "192.168.1.10:39848", model: "Test_Phone", product: "mock", transport: "Wi-Fi", state: .ready, adbSocket: nil)
         identitySource.set([lateIdentity])
+        identityStore.selectConnectionMethod(.wireless)
         try await refresh(identityStore)
         identityStore.startMirroring()
         let originalID = lateIdentity.id
@@ -574,6 +580,7 @@ private final class SessionChecks {
         try check(identityStore.devices[0].id == originalID && identityStore.devices[0].hardwareSerial == "LATE-HARDWARE" && identityStore.selectedDeviceIDs.contains(originalID), "transient getprop failure does not lose learned hardware identity")
         identitySource.set([])
         try await refresh(identityStore)
+        identityStore.selectConnectionMethod(.wired)
         identitySource.set([device("LATE-HARDWARE")])
         try await refresh(identityStore)
         try check(identityStore.devices[0].id == originalID && !identityStore.canStart(for: originalID), "USB rediscovery after Wi-Fi loss retains live session ownership")
@@ -669,7 +676,7 @@ private extension SessionChecks {
     func recoveryStore(_ source: SnapshotSource, preferences: UserDefaults? = nil) -> MirrorSessionStore {
         let store = MirrorSessionStore(paths: paths, startupTimeout: 0.8, preferences: preferences ?? makePreferences(),
             reconnectDelays: [0.12, 0.16, 0.2], layoutBounds: { CGRect(x: 0, y: 25, width: 1440, height: 850) },
-            snapshotProvider: { _ in source.snapshot() })
+            snapshotProvider: { _, _ in source.snapshot() })
         stores.append(store)
         return store
     }
@@ -860,6 +867,7 @@ private extension SessionChecks {
         wifiTarget.hardwareSerial = "EXPECTED-HARDWARE"
         let wifiSource = SnapshotSource(); wifiSource.set([wifiTarget])
         let wifiStore = self.recoveryStore(wifiSource)
+        wifiStore.selectConnectionMethod(.wireless)
         try await refresh(wifiStore)
         wifiStore.updatePreferences(for: wifiTarget, preferences: recoveryOptions)
         wifiStore.startMirroring()

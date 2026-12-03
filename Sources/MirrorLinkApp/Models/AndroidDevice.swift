@@ -1,5 +1,13 @@
 import Foundation
 
+enum ConnectionMethod: String, CaseIterable {
+    case wired, wireless
+
+    func accepts(_ device: AndroidDevice) -> Bool {
+        device.isWireless == (self == .wireless)
+    }
+}
+
 enum DeviceConnectionState: String, CaseIterable, Sendable {
     case ready = "device"
     case unauthorized

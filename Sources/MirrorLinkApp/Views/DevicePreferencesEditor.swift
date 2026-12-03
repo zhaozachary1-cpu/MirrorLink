@@ -77,6 +77,11 @@ struct DevicePreferencesEditor: View {
                 Section(L10n.tr("连接与演示")) {
                     Toggle(L10n.tr("意外断开后自动恢复"), isOn: $draft.autoReconnect)
                         .disabled(knownID == nil)
+                    Toggle(L10n.tr("使用兼容键盘"), isOn: Binding(
+                        get: { draft.useSDKKeyboard == true }, set: { draft.useSDKKeyboard = $0 }
+                    )).disabled(draft.presentationMode)
+                    Text(L10n.tr("手机不支持实体键盘时，开启兼容键盘并重新投屏。"))
+                        .font(.caption).foregroundStyle(.secondary)
                     Toggle(L10n.tr("演示模式"), isOn: $draft.presentationMode)
                     Text(L10n.tr("禁止控制和剪贴板同步，隐藏设备标识；画面仍可能含隐私。"))
                         .font(.caption).foregroundStyle(.secondary)

@@ -534,3 +534,9 @@
 "%@ · 已用 %@ 秒" = "%@ · %@ s elapsed";
 "APK 安装完成 · 用时 %@ 秒" = "APK installed · %@ s";
 "等待超时，请在手机确认安装结果；已安装内容保留。" = "Timed out. Check installation on the phone; completed installs are kept.";
+"有线连接" = "USB Connection";
+"请用数据线连接手机，并在手机上允许 USB 调试。" = "Connect your phone with a data cable and allow USB debugging on the phone.";
+"请在手机上开启无线调试。" = "Turn on Wireless debugging on your phone.";
+"使用兼容键盘" = "Use compatibility keyboard";
+"手机不支持实体键盘时，开启兼容键盘并重新投屏。" = "If your phone does not support physical keyboards, enable this option and restart mirroring.";
+"切换此手机的连接方式前，请先停止原投屏。" = "Stop this phone’s current mirror before switching its connection.";

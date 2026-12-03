@@ -36,6 +36,12 @@ struct MirrorLinkCoreChecks {
             }
         }
 
+        precondition(defaultArguments.contains("--keyboard=uhid"))
+        var keyboardOptions = DevicePreferences()
+        keyboardOptions.useSDKKeyboard = true
+        precondition(command.arguments(for: device, preferences: keyboardOptions).contains("--keyboard=sdk"))
+        keyboardOptions.presentationMode = true
+        precondition(!command.arguments(for: device, preferences: keyboardOptions).contains { $0.hasPrefix("--keyboard=") })
         let secondDevice = AndroidDevice(serial: "DEF456789", model: "Pixel_8", product: "shiba", transport: "USB", state: .ready, adbSocket: "tcp:127.0.0.1:5037")
         precondition(command.arguments(for: device).prefix(2) == ["-s", "ABC123"], "first device serial pinning")
         precondition(command.arguments(for: secondDevice).prefix(2) == ["-s", "DEF456789"], "second device serial pinning")

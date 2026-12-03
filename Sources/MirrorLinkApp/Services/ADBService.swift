@@ -17,16 +17,18 @@ struct ADBSnapshot: Sendable {
 struct ADBService: Sendable {
     let paths: ToolPaths
 
-    func snapshot(additionalSockets: [String] = []) -> ADBSnapshot {
+    func snapshot(method: ConnectionMethod, additionalSockets: [String] = []) -> ADBSnapshot {
         var allDevices: [AndroidDevice] = []
         var rawRoutes: [AndroidDevice] = []
         var diagnostics: [String] = []
 
-        let sockets = [String?(nil), "tcp:127.0.0.1:5038"] + additionalSockets.map(Optional.some)
+        // Query running tool daemons first. An explicit host is connect-only.
+        let shared: [String?] = ["tcp:127.0.0.1:5040", "tcp:127.0.0.1:5038"]
+        let sockets: [String?] = method == .wired ? shared + [nil]
+            : additionalSockets.map(Optional.some) + shared + ["tcp:127.0.0.1:5037"]
         for socket in sockets {
-            // A local socket lets ADB start its default daemon when necessary.
-            // The optional 5038 endpoint is connect-only; never start/kill it.
-            let overrides = ["ADB_SERVER_SOCKET": socket ?? "tcp:5037"]
+            // Start the default USB daemon only if no existing tool has a wired device.
+            let overrides = ["ADB_SERVER_SOCKET": socket ?? (allDevices.isEmpty ? "tcp:5037" : "tcp:127.0.0.1:5037")]
 
             let result = ProcessRunner.run(
                 executablePath: paths.adb.path,
@@ -37,7 +39,7 @@ struct ADBService: Sendable {
 
             if result.succeeded {
                 let devices = ADBDeviceParser.parse(result.stdout, adbSocket: socket)
-                for var device in devices {
+                for var device in devices where method.accepts(device) {
                     if device.state == .ready {
                         let metadata = ProcessRunner.run(executablePath: paths.adb.path,
                             arguments: ["-s", device.serial, "shell", AndroidDevice.brandQuery],
@@ -61,9 +63,9 @@ struct ADBService: Sendable {
                 }
             } else {
                 let error = result.timedOut ? L10n.tr("扫描超时，请检查 USB / Wi-Fi 连接后刷新。") : result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-                // An absent optional 5038 daemon is normal. Never hide a primary-daemon failure.
-                if !error.isEmpty && (socket == nil || !error.contains("cannot connect")) {
-                    let label = socket == nil ? "ADB 5037" : (socket == "tcp:127.0.0.1:5038" ? "ADB 5038" : "MirrorLink Wireless")
+                // An absent connect-only endpoint is normal.
+                if !error.isEmpty && (!error.contains("cannot connect") || (socket == nil && allDevices.isEmpty)) {
+                    let label = socket?.hasPrefix("localfilesystem:") == true ? "MirrorLink Wireless" : (socket ?? "ADB 5037")
                     diagnostics.append("\(label): \(error)")
                 }
             }

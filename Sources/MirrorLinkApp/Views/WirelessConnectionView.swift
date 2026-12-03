@@ -29,15 +29,15 @@ struct WirelessConnectionView: View {
                     WirelessDiscoveryView(store: store, connectsDirectly: true,
                         connectedSerials: Set(sessions.devices.filter { $0.state == .ready }.map(\.serial)),
                         knownHardwareNames: knownHardwareNames, connectedDevices: sessions.devices)
-                    if sessions.displayedDevices.isEmpty && store.visibleServices.isEmpty {
+                    if sessions.devicesForConnectionMethod.isEmpty && store.visibleServices.isEmpty {
                         VStack(spacing: 14) {
                             Image(systemName: "iphone").font(.system(size: 44, weight: .light)).foregroundStyle(.blue)
                                 .accessibilityHidden(true)
-                            Text(L10n.tr("插上数据线，或无线连接手机。"))
+                            Text(L10n.tr("请在手机上开启无线调试。"))
                                 .font(.callout).foregroundStyle(.secondary)
                         }.frame(maxWidth: .infinity).padding(.vertical, 18)
                     }
-                    if sessions.displayedDevices.isEmpty && store.visibleServices.isEmpty {
+                    if sessions.devicesForConnectionMethod.isEmpty && store.visibleServices.isEmpty {
                         newPhoneButton.buttonStyle(.borderedProminent)
                     } else {
                         newPhoneButton.buttonStyle(.bordered)

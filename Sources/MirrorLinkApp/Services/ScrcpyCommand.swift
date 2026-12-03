@@ -21,7 +21,11 @@ struct ScrcpyCommand {
             "--no-downsize-on-error"
         ]
         if !preferences.audioEnabled { arguments.append("--no-audio") }
-        if preferences.presentationMode { arguments += ["--no-control", "--no-clipboard-autosync"] }
+        if preferences.presentationMode {
+            arguments += ["--no-control", "--no-clipboard-autosync"]
+        } else {
+            arguments.append(preferences.useSDKKeyboard == true ? "--keyboard=sdk" : "--keyboard=uhid")
+        }
         if preferences.alwaysOnTop { arguments.append("--always-on-top") }
         if preferences.fullscreen { arguments.append("--fullscreen") }
         if let placement, !preferences.fullscreen { arguments += placement.arguments }

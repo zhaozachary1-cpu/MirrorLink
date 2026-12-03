@@ -12,7 +12,12 @@ struct DetailView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if wireless.mode == .nearby {
+                Picker(L10n.tr("连接方式"), selection: Binding(get: { store.connectionMethod }, set: store.selectConnectionMethod)) {
+                    Text(L10n.tr("有线连接")).tag(ConnectionMethod.wired)
+                    Text(L10n.tr("无线连接")).tag(ConnectionMethod.wireless)
+                }.pickerStyle(.segmented)
+
+                if store.connectionMethod == .wired || wireless.mode == .nearby {
                     Text(L10n.tr("连接手机，开始投屏"))
                         .font(.title2.weight(.semibold))
                         .padding(.top, 4)
@@ -20,12 +25,22 @@ struct DetailView: View {
 
                 if store.globalErrorMessage != nil { StatusCard(store: store) }
 
-                if !store.displayedDevices.isEmpty {
+                if !store.devicesForConnectionMethod.isEmpty {
                     DeviceSessionsCard(store: store)
                 }
 
-                WirelessConnectionView(store: wireless, sessions: store)
-                    .id("wireless")
+                if store.connectionMethod == .wireless {
+                    WirelessConnectionView(store: wireless, sessions: store).id("wireless")
+                } else if store.devicesForConnectionMethod.isEmpty {
+                    Text(L10n.tr("请用数据线连接手机，并在手机上允许 USB 调试。"))
+                        .foregroundStyle(.secondary)
+                }
+
+                if store.devices.contains(where: { device in
+                    store.isMirroring(for: device.id) && !store.devicesForConnectionMethod.contains(where: { $0.id == device.id })
+                }) {
+                    Text(L10n.tr("切换此手机的连接方式前，请先停止原投屏。")).foregroundStyle(.secondary)
+                }
 
                 if !store.toolchainAvailable {
                     ToolchainMissingCard()
@@ -51,7 +66,7 @@ private struct DeviceSessionsCard: View {
         let _ = language.selection
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(store.displayedDevices) { device in
+                ForEach(store.devicesForConnectionMethod) { device in
                     DeviceSessionRow(device: device, store: store)
                         .padding(18)
                         .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16))
