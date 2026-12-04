@@ -1,3 +1,13 @@
+# MirrorLink 0.6.1 · Build 24
+
+- 在主窗口选择「有线连接」或「无线连接」。镜连记住上次的选择；无线发现、扫码和手动配对集中在无线页。
+- 有线投屏可复用装维工具已有的 ADB 连接。已在 Pixel 6 上验证通过 5040 端口投屏。
+- 修复 Mac 输入法截获电脑按键导致投屏打字漏字符的问题。普通投屏默认使用手机的实体键盘输入通道，设备不支持时可在该手机的偏好中开启「使用兼容键盘」并重新投屏。
+
+Choose USB or Wireless in the main window. MirrorLink remembers your choice and can reuse an existing USB ADB connection. This release fixes dropped keystrokes when typing from a Mac. A compatibility keyboard is available in device preferences.
+
+旧版用户可点击「检查更新」。首次安装请下载 macOS DMG，将应用拖入「应用程序」。本版为未经 Apple 公证的免费社区版。
+
 # 镜连 MirrorLink 0.6.0 — 点一下，开始投屏 / One Click to Mirror（免费社区版）
 
 版本 / Version：**0.6.0 / Build 23**。
