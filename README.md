@@ -1,31 +1,31 @@
 # 镜连 MirrorLink
 
-[![一键下载安装包 — 镜连 macOS DMG](docs/assets/download-macos.svg)](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.0/MirrorLink-0.6.0-macOS-universal.dmg)
+[![一键下载安装包 — 镜连 macOS DMG](docs/assets/download-macos.svg)](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.1/MirrorLink-0.6.1-macOS-universal.dmg)
 
-**点击上方蓝色按钮，直接下载 0.6.0 安装包，无需进入 Assets 查找。**
+**点击上方蓝色按钮，直接下载 0.6.1 安装包，无需进入 Assets 查找。**
 
 下载后：**打开 DMG → 将 MirrorLink.app 拖入“应用程序” → 打开镜连**。按钮只负责下载，不会静默安装；浏览器可能按你的设置询问保存位置。
 
-按钮未显示？[直接下载 DMG](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.0/MirrorLink-0.6.0-macOS-universal.dmg) · [下载完整 ZIP](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.0/MirrorLink-0.6.0-macOS-universal.zip) · [其他版本](https://github.com/zhaozachary1-cpu/MirrorLink/releases)
+按钮未显示？[直接下载 DMG](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.1/MirrorLink-0.6.1-macOS-universal.dmg) · [下载完整 ZIP](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.1/MirrorLink-0.6.1-macOS-universal.zip) · [其他版本](https://github.com/zhaozachary1-cpu/MirrorLink/releases)
 
 > 免费社区版未经 Apple 公证。首次打开可能需要手动允许，具体见[首次打开的 macOS 安全提示](#首次打开的-macos-安全提示)；不要关闭系统安全保护。
 
 镜连是一个原生 macOS Android 投屏工具，内置 scrcpy 和 ADB，支持数据线、无线连接和多台手机独立投屏，无需额外安装命令行工具。
 
-公开下载版本为 **0.6.0（Build 23）**：主界面显示手机名称，点击大号“开始投屏”即可。新手机在原页面扫码，底部保留“设置”和“检查更新”；默认隐藏地址、技术参数和日志，中英文提示更简短。保留投屏窗口工具栏、截图录屏、设备偏好、受控断线恢复和文件/APK 工具；覆盖安装保留原应用数据，签名不匹配或降级仍拒绝。实际验证和限制见 [WIRELESS-QA.md](WIRELESS-QA.md)、[TOOLS-QA.md](TOOLS-QA.md) 和 [UPDATE-QA.md](UPDATE-QA.md)。
+公开下载版本为 **0.6.1（Build 24）**。主窗口分别提供有线和无线连接，并记住上一次的选择。该版本修复 Mac 输入法截获投屏按键时出现的漏字问题，支持在设备偏好中切换兼容键盘。
 
 ## English Quick Start
 
-> **0.6.0 / Build 23 is available:** the compact main window shows phone names and large Start Mirroring buttons. QR pairing stays inline. Settings and Check for Updates remain at the bottom, with shorter Chinese and English messages. Phone tools stay in each mirror window. See [WIRELESS-QA.md](WIRELESS-QA.md) and [UPDATE-QA.md](UPDATE-QA.md) for actual verification and remaining limits.
+> **0.6.1 / Build 24** adds separate USB and Wireless connection choices and fixes lost keystrokes when typing in a mirror window. An optional compatibility keyboard is available in device preferences.
 
 附近手机优先显示已读取的品牌和型号；首次发现且缺少记录时显示“Android 手机”。部分非标准服务名需在已连接时才能取得名称，不凭 IP 猜测。Nearby names reuse full-serial history or exact authenticated aliases; unknown phones retain a generic label. Preferences and diagnostics are in Settings. Discovery is separate from authorization and successful wireless video; see WIRELESS-QA.md for the current connection limits.
 
 MirrorLink mirrors Android phones on a Mac over USB or authorized wireless debugging. It includes ADB and scrcpy; no Homebrew or separate tool installation is needed. Requires **macOS 13 or later**. The universal installer includes Apple Silicon and Intel binaries; Intel hardware acceptance testing remains incomplete. It does not support iPhone mirroring or Windows.
 
-1. [Download MirrorLink 0.6.0 for macOS (DMG)](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.0/MirrorLink-0.6.0-macOS-universal.dmg), open it, and drag **MirrorLink.app** to **Applications**. An alternative [complete ZIP](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.0/MirrorLink-0.6.0-macOS-universal.zip) is available. Do not use “Source code” or the update-only ZIP as an installer. Before replacing an existing copy, stop mirroring, quit with **⌘Q**, and keep a backup.
+1. [Download MirrorLink 0.6.1 for macOS (DMG)](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.1/MirrorLink-0.6.1-macOS-universal.dmg), open it, and drag **MirrorLink.app** to **Applications**. An alternative [complete ZIP](https://github.com/zhaozachary1-cpu/MirrorLink/releases/download/v0.6.1/MirrorLink-0.6.1-macOS-universal.zip) is available. Do not use “Source code” or the update-only ZIP as an installer. Before replacing an existing copy, stop mirroring, quit with **⌘Q**, and keep a backup.
 2. Launch MirrorLink from Applications. Open **MirrorLink → Settings…** with **⌘,**, find the bilingual **“语言 / Language”** section at the top, and choose **English**. Chinese users can find the same command as **“镜连 → 设置…”**. The other choices are **简体中文** and **跟随系统 / System**.
-3. For USB mirroring, enable **USB debugging** in your Android phone’s Developer options, connect it with a data cable, unlock it, and authorize this Mac on the phone. In 0.6.0, the phone appears automatically; click **Start Mirroring**.
-4. For wireless mirroring, use an **Android 11+** phone with Wireless debugging on the same reachable Wi-Fi network. In 0.6.0, click **Start Mirroring** beside an already paired nearby phone, or **Add a Phone**. On the phone, open **Developer options → Wireless debugging → Pair device with QR code** and scan there. Manual Connection is under **Other Ways to Connect** on the QR page. Being on the same network does not grant authorization.
+3. For USB mirroring, enable **USB debugging** in your Android phone’s Developer options, connect it with a data cable, unlock it, and authorize this Mac on the phone. Choose **USB Connection**; when your phone appears, click **Start Mirroring**.
+4. For wireless mirroring, use an **Android 11+** phone with Wireless debugging on the same reachable Wi-Fi network. Choose **Wireless Connection**, then click **Start Mirroring** beside an already paired nearby phone, or **Add a Phone**. On the phone, open **Developer options → Wireless debugging → Pair device with QR code** and scan there. Manual Connection is under **Other Ways to Connect** on the QR page. Being on the same network does not grant authorization.
 
 **This is a free community build with an ad-hoc integrity signature, not an Apple Developer ID signature or Apple notarization.** If macOS only says it cannot verify the developer or check the app for malicious software, confirm that you downloaded it from this official repository and choose to trust it, attempt to open it once, then use **System Settings → Privacy & Security → Open Anyway** and confirm locally. If the warning says the app contains malware, will damage your computer, or is damaged, stop and verify the source and file checksums. Keep Gatekeeper enabled and do not remove quarantine attributes. Managed Macs may prohibit installation. See [Apple’s official guidance](https://support.apple.com/102445).
 
@@ -78,14 +78,14 @@ Optional recovery checks at most three times after an unexpected disconnect. Mir
 
 | 文件 | 用途 |
 | --- | --- |
-| `MirrorLink-0.6.0-macOS-universal.dmg` | 推荐给普通 Mac 用户；打开后拖拽安装 |
-| `MirrorLink-0.6.0-macOS-universal.zip` | 完整安装包；先解压，再拖拽安装 |
-| `MirrorLink-0.6.0-update.zip` / `appcast.xml` | 应用内更新专用；不要当作普通安装包转发 |
+| `MirrorLink-0.6.1-macOS-universal.dmg` | 推荐给普通 Mac 用户；打开后拖拽安装 |
+| `MirrorLink-0.6.1-macOS-universal.zip` | 完整安装包；先解压，再拖拽安装 |
+| `MirrorLink-0.6.1-update.zip` / `appcast.xml` | 应用内更新专用；不要当作普通安装包转发 |
 | `Source code (zip/tar.gz)` | 本项目源码，不是可双击安装的应用 |
-| `MirrorLink-0.6.0-third-party-sources.tar.gz` | 第三方对应源码及许可材料，普通使用不需要下载 |
+| `MirrorLink-0.6.1-third-party-sources.tar.gz` | 第三方对应源码及许可材料，普通使用不需要下载 |
 | `SHA256SUMS.txt` | 下载文件的 SHA-256 校验清单 |
 
-以上文件名对应 0.6.0；将来发布新版时请选择同一 Release 中对应版本的文件。分享时发送官方 Release 链接、DMG 或完整 ZIP，不直接转发裸 `.app` 目录。
+以上文件名对应 0.6.1；将来发布新版时请选择同一 Release 中对应版本的文件。分享时发送官方 Release 链接、DMG 或完整 ZIP，不直接转发裸 `.app` 目录。
 
 ### 正常安装 / 手动覆盖旧版
 
@@ -106,7 +106,7 @@ Optional recovery checks at most three times after an unexpected disconnect. Mir
 ### 旧版升级与使用边界
 
 - 0.3.1 及之后版本可主动点击“检查更新…”；安装需本人确认。网络或验签失败时不要跳过验证，可从官方 Release 下载完整包手动安装。
-- 0.3.0 需按下方“应用更新”配置一次更新地址；0.2.0 及更早需手动安装。**同 Build 的本地预览包与社区包不构成版本升级**，例如同为 0.6.0 / Build 23 时，不应期待更新器再次提示；需要时手动安装对应的完整社区包。本版 Build 23 高于此前公开版 0.5.5 / Build 18。更新前先结束录屏并确认保存，停止投屏与等待恢复，再按提示安装。
+- 0.3.0 需按下方“应用更新”配置一次更新地址；0.2.0 及更早需手动安装。**同 Build 的本地预览包与社区包不构成版本升级**，例如同为 0.6.0 / Build 23 时，不应期待更新器再次提示；需要时手动安装对应的完整社区包。本版 Build 24 可从此前公开的 0.6.0 / Build 23 升级。更新前先结束录屏并确认保存，停止投屏与等待恢复，再按提示安装。
 - 无线首次配对必须在手机“开发者选项 → 无线调试”中扫码，不是微信或普通相机。不要转发配对二维码、配对码或含设备标识的诊断日志；同一 Wi-Fi 不代表已经授权。
 - 已有单台 USB、V2520 无线画面、本机 Build 16 → 17 及公开版 0.5.4 → 0.5.5 应用内覆盖升级记录。0.5.5 已实测文件窗口取消、APK 安装确认取消和无效包失败后的恢复；真实有效 APK 成功安装、长时间动态画质、多台无线同时投屏、Intel/macOS 13 实机、陌生 Mac 首次安装及更早公开版本直接升级仍未在本轮验收。查看 [TOOLS-QA.md](TOOLS-QA.md)、[QUALITY-QA.md](QUALITY-QA.md)、[STABILITY-QA.md](STABILITY-QA.md)、[WIRELESS-QA.md](WIRELESS-QA.md) 和 [UPDATE-QA.md](UPDATE-QA.md)，不要把构建/验签成功理解为所有设备已验收。
 
@@ -136,7 +136,7 @@ Optional recovery checks at most three times after an unexpected disconnect. Mir
 
 1. 用 USB 线连接 Android 手机。
 2. 在手机开发者选项中开启 USB 调试，解锁手机并允许此电脑调试。
-3. 在当前源码构建中选择“有线连接”（首次启动默认），手机会出现在此页，点击对应手机的大号“开始投屏”。多台手机逐台点击，或使用菜单“投屏 → 开始全部投屏”（⌘↩）。
+3. 选择“有线连接”（首次启动默认），手机会出现在此页，点击对应手机的大号“开始投屏”。多台手机逐台点击，或使用菜单“投屏 → 开始全部投屏”（⌘↩）。
 4. 每台手机会在独立的 scrcpy 窗口中打开；普通模式的窗口标题使用昵称或型号和设备序列号，便于区分同型号手机，演示模式隐藏序列号。某一台启动失败不会影响其他手机。
 5. 在手机卡片上单独重试或停止；多台投屏时可用菜单“停止全部”。画质和设备偏好在底部“设置 → 设备与诊断”中调整，常用手机工具在投屏窗口顶部。
 
@@ -151,17 +151,17 @@ Optional recovery checks at most three times after an unexpected disconnect. Mir
 需要 Android 11+ 且手机提供“无线调试”选项。首次配对不需要 USB 线，但仍须在手机上明确授权；仅加入同一 Wi-Fi 不会自动获得投屏权限。
 
 1. Mac 和手机连接同一 Wi-Fi，在手机“开发者选项”中打开“无线调试”，按手机提示允许当前网络。
-2. 在当前源码构建中选择“无线连接”，附近手机会出现在此页；菜单“投屏 → 无线连接…”（⌘⇧W）也会回到这个主窗口。
+2. 选择“无线连接”，附近手机会出现在此页；菜单“投屏 → 无线连接…”（⌘⇧W）也会回到这个主窗口。
 3. 已配对的附近手机点“开始投屏”；首次使用点“连接新手机”，二维码在当前页面展开，再在手机“无线调试 → 使用二维码配对设备”中扫描。**不是微信或普通相机。** 无需手填 IP、端口或六位配对码；电脑匹配扫码服务与认证身份后请求投屏。
 4. 配对已成功、后续连接未完成时，点“重试连接，无需扫码”。关闭窗口或切换方式会取消本次自动连接；已配对的手机可重新在附近列表连接。附近列表每 4 秒刷新，发现服务不代表手机已授权。
 
-当前源码构建在普通投屏中使用实体键盘模式。点一下手机画面中的输入框即可打字；输入中文时，请在手机端选择支持实体键盘的中文输入法。不支持实体键盘的手机可在设备偏好中开启“使用兼容键盘”后重新投屏。演示模式为只读。
+普通投屏时，镜连使用实体键盘模式。点一下手机画面中的输入框即可打字；输入中文时，请在手机端选择支持实体键盘的中文输入法。不支持实体键盘的手机可在设备偏好中开启“使用兼容键盘”后重新投屏。演示模式为只读。
 
 **USB 调试与无线调试是两个独立开关。** 已经配对过的手机应使用“发现手机”，不必反复扫描二维码。0.5.3 起同时使用 macOS 原生 Bonjour 与 ADB 的发现结果，修复 ADB 的 mDNS 列表为空、同一网络中的手机实际存在却无法显示的问题。两条发现通道合并去重；镜连新启动的 ADB 后台使用 `ADB_MDNS=0` 避免本机复现的内置发现模块崩溃，由 Bonjour 继续发现手机。此配置不改变运行中的共享后台，不更改加密配对。配对码和连接端口仍严格分开处理，发现不会自动授权或连接其他手机。
 
 手机不提供扫码入口时，使用“连接新手机 → 其他连接方式 → 手动连接 → 首次配对”：填写手机配对码弹窗中的 IP、配对端口和 6 位配对码。成功后回到手机“无线调试”的**主页面**，将该页 IP 和连接端口填入“连接手机”。**连接端口与配对端口用途不同。** 网络无法自动发现时，已配对的手机也可在这里手填连接地址。切换网络、重开无线调试或重启手机后端口可能变化，以手机当前显示为准。
 
-每台手机单独配对后，可以同时投屏多台无线手机，也可以混用 USB 与 Wi-Fi。当前源码构建分别显示所选连接方式下的设备，并记住上次选择；正在运行的窗口不会被刷新或新连接偷偷切换。如果原窗口仍用 USB，请先停止该手机的投屏再开始，以切换到就绪的 Wi-Fi 连接。
+每台手机单独配对后，可以同时投屏多台无线手机，也可以混用 USB 与 Wi-Fi。镜连分别显示所选连接方式下的设备，并记住上次选择；正在运行的窗口不会被刷新或新连接偷偷切换。如果原窗口仍用 USB，请先停止该手机的投屏再开始，以切换到就绪的 Wi-Fi 连接。
 
 发现不到手机时，可手动填入地址；检查手机是否仍开启无线调试、macOS 是否允许本地网络访问，以及访客 Wi-Fi、路由器设备隔离或 VPN 是否阻止互访。没有无线调试选项的机型继续使用 USB，本版本不会自动打开旧式 5555 端口或修改手机安全设置。
 
