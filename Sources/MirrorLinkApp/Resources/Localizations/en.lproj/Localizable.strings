@@ -335,7 +335,6 @@
 "这台手机不支持标准应用抽屉指令，请使用上滑兼容方式。" = "This phone does not support the standard app drawer command. Try the swipe-up compatibility option.";
 "部分内置组件缺失。" = "Some bundled components are missing.";
 "APK 安装完成。" = "APK installation completed.";
-"原始 PNG 截图已保存。" = "The original PNG screenshot was saved.";
 "反馈包已保存到本地，尚未发送。" = "The feedback archive was saved locally and has not been sent.";
 "发送已停止，手机可能保留部分文件。" = "Transfer stopped. A partial file may remain on the phone.";
 "已停止等待，请在手机确认安装结果；已安装内容保留。" = "Stopped waiting. Check installation on the phone; completed installs are kept.";
@@ -362,7 +361,6 @@
 "保存反馈文件" = "Save Feedback File";
 "保存并继续投屏" = "Save and Continue Mirroring";
 "保存录屏" = "Save Recording";
-"保存截图" = "Save Screenshot";
 "检查后保存到本地，反馈不会自动上传。" = "Review and save locally. Feedback is never uploaded automatically.";
 "关闭" = "Close";
 "发送文件…" = "Send File…";
@@ -397,9 +395,7 @@
 "忘记设置" = "Forget Settings";
 "意外断开后自动恢复" = "Recover after an unexpected disconnect";
 "截图、录屏与更多工具" = "Screenshots, Recording, and More";
-"截图、录屏和反馈默认存放于此，原文件不移动。" = "Default folder for captures and feedback. Existing files stay in place.";
 "截图已复制到剪贴板。" = "Screenshot copied to the clipboard.";
-"截图文件无法读取，请重新截图。" = "The screenshot file cannot be read. Take another screenshot.";
 "打开文件夹" = "Open Folder";
 "收藏为常用设备" = "Save as a favorite device";
 "收藏后，设备断开时仍会显示在常用设备列表。" = "Favorite devices remain visible in the favorites list when disconnected.";
@@ -410,7 +406,6 @@
 "昵称不能包含换行或控制字符。" = "Nicknames cannot contain line breaks or control characters.";
 "昵称最多 48 个字符。" = "Nicknames can contain up to 48 characters.";
 "显示已导出的反馈文件" = "Show Exported Feedback";
-"最近截图" = "Latest screenshot";
 "未连接 · 点按管理设置" = "Disconnected · Click to manage settings";
 "查看最近一次检查结果" = "View Latest Check Results";
 "检查连接与环境" = "Check Connection";
@@ -461,7 +456,6 @@
 "检测到连接或投屏问题，可使用设备工具导出脱敏反馈。" = "A connection or mirroring issue was detected. Export a redacted report from the device tools.";
 "无法打开保存文件夹，请检查文件夹是否可访问。" = "Cannot open the save folder. Check that the folder is accessible.";
 "更多投屏操作" = "More Mirroring Actions";
-"显示最近截图" = "Show Latest Screenshot";
 "显示最近录屏" = "Show Latest Recording";
 "查看操作结果" = "View Action Result";
 "投屏窗口顶部可操作手机、截图和录屏。" = "Control the phone, capture and record from the top of the mirror.";
@@ -540,3 +534,24 @@
 "使用兼容键盘" = "Use compatibility keyboard";
 "手机不支持实体键盘时，开启兼容键盘并重新投屏。" = "If your phone does not support physical keyboards, enable this option and restart mirroring.";
 "切换此手机的连接方式前，请先停止原投屏。" = "Stop this phone’s current mirror before switching its connection.";
+"截图与标注" = "Capture and Annotate";
+"截图标注 · %@" = "Screenshot · %@";
+"裁剪" = "Crop";
+"矩形框" = "Rectangle";
+"箭头" = "Arrow";
+"文字批注" = "Text Note";
+"输入批注" = "Type a note";
+"截图标注画布" = "Screenshot canvas";
+"标注工具" = "Markup tools";
+"标注颜色" = "Markup color";
+"撤销标注" = "Undo Markup";
+"红色" = "Red";
+"黄色" = "Yellow";
+"蓝色" = "Blue";
+"白色" = "White";
+"截图已就绪。" = "Screenshot is ready.";
+"正在复制截图…" = "Copying screenshot…";
+"拖出要复制的区域，重新拖动可更换选区。" = "Drag to select the area to copy. Drag again to replace the selection.";
+"拖动画框，或直接按回车复制。" = "Drag to draw a rectangle, or press Return to copy.";
+"从起点拖向要指出的位置。" = "Drag from the tail to where the arrow should point.";
+"点画面输入文字，按回车完成批注。" = "Click the image to type a note. Press Return to finish the note.";

@@ -51,20 +51,13 @@ struct DeviceToolsService: Sendable {
         }
     }
 
-    func captureScreenshot(for device: AndroidDevice, directory: URL, cancellation: ProcessCancellation?) throws -> URL {
+    func captureScreenshot(for device: AndroidDevice, cancellation: ProcessCancellation?) throws -> Data {
         try ready(device, cancellation)
         let result = try command(["exec-out", "screencap", "-p"], device, timeout: 20,
                                  limit: 67_108_864, cancellation: cancellation)
         guard Self.isCompletePNG(result.stdout) else { throw DeviceToolsError.invalidPNG }
-        do { try ToolFileSafety.prepareDirectory(directory) } catch { throw DeviceToolsError.saveFailed }
         try checkCancellation(cancellation)
-        let url = directory.appendingPathComponent("MirrorLink-" + UUID().uuidString + ".png")
-        do { try ToolFileSafety.writeExclusive(result.stdout, to: url) } catch { throw DeviceToolsError.saveFailed }
-        if cancellation?.isCancelled == true {
-            try? FileManager.default.removeItem(at: url)
-            throw DeviceToolsError.cancelled
-        }
-        return url
+        return result.stdout
     }
 
     func sendFile(_ file: URL, to device: AndroidDevice, cancellation: ProcessCancellation?) throws -> String {

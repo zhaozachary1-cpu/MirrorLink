@@ -18,9 +18,11 @@ void *SDL_GetPointerProperty(SDL_PropertiesID props, const char *name, void *fal
 
 @interface MLTestToolbar : MLWindowToolbar
 @property NSUInteger presentations;
+@property NSUInteger screenshotToasts;
 @end
 @implementation MLTestToolbar
 - (void)update {}
+- (void)showScreenshotToast:(NSString *)message { if (message.length) self.screenshotToasts++; }
 - (void)showResult {
     self.presentations++;
     if (!self.result) self.result = [MLTestPopover new];
@@ -137,6 +139,21 @@ int main(void) {
         check(toolbar.presentations == 5, @"inline APK failure does not open a duplicate popover");
         deliver(sockets[0], toolbar, @"inlineAPK", @"Invalid APK", NO, YES);
         check(toolbar.presentations == 5, @"expiry of inline failure cannot reopen a dismissed result");
+        NSDictionary *copyState = @{@"type": @"state", @"resultID": @"frame", @"copiedScreenshotID": @"first",
+                                    @"copiedTitle": @"Copied", @"capturingTitle": @"Capturing"};
+        NSData *copyData = [NSJSONSerialization dataWithJSONObject:copyState options:0 error:nil];
+        for (NSUInteger index = 0; index < 2; index++) {
+            assert(send(sockets[0], copyData.bytes, copyData.length, 0) == copyData.length);
+            [toolbar receive];
+        }
+        check(toolbar.screenshotToasts == 1, @"clipboard confirmation shows once across repeated state updates");
+        toolbar.state = @{};
+        assert(send(sockets[0], copyData.bytes, copyData.length, 0) == copyData.length);
+        [toolbar receive];
+        check(toolbar.screenshotToasts == 1, @"reopening a mirror never replays an old clipboard confirmation");
+        NSButton *camera = [NSButton new]; camera.enabled = YES; camera.identifier = @"screenshot";
+        [toolbar pressed:camera];
+        check(toolbar.screenshotToasts == 2, @"camera click gives immediate feedback without waiting for ADB");
         close(sockets[0]); close(sockets[1]);
 
         MLPanelTestToolbar *files = [MLPanelTestToolbar new];

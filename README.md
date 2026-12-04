@@ -41,7 +41,7 @@ Language changes update MirrorLink’s own interface without stopping active mir
 
 ## 常用设备、演示与设备工具（0.6.0）
 
-每台手机有独立的设置和工具，操作前请确认设备名称。返回桌面、应用列表、截图、开始/结束录屏、发送文件和安装 APK 六个按钮位于每台手机的投屏窗口顶部。按钮只操作该窗口对应的手机，鼠标停留可查看说明；“更多投屏操作”中提供上滑兼容方式、查看结果和打开最近文件。主客户端保留设备设置、自检与反馈，无需来回切换窗口操作。
+每台手机有独立的设置和工具，操作前请确认设备名称。返回桌面、应用列表、截图、开始/结束录屏、发送文件和安装 APK 六个按钮位于每台手机的投屏窗口顶部。按钮只操作该窗口对应的手机，鼠标停留可查看说明；“更多投屏操作”中提供上滑兼容方式、查看结果和打开最近录屏。主客户端保留设备设置、自检与反馈，无需来回切换窗口操作。
 
 0.5.4 / Build 15 起，已连接设备和投屏窗口显示手机实际返回的品牌与型号，例如 `vivo V2520`。自定义昵称仍保留，真实品牌型号同时可见；品牌读取失败不阻止投屏，也不会猜测商品名或改变设备身份。连接前的 Bonjour 服务名不能作为已认证的品牌型号。
 
@@ -49,7 +49,7 @@ Language changes update MirrorLink’s own interface without stopping active mir
 | --- | --- |
 | 常用设备 | 设置昵称并收藏，保留每台设备的画质、声音、演示和自动恢复偏好。独立画质可选择继承全局。记忆设置不等于获得新授权，未确认身份的无线地址不能充当永久设备身份。 |
 | 返回桌面 / 应用列表 | 对当前手机发送返回桌面或应用列表指令；已在 V2520 验证的 vivo 桌面自动使用上滑方式，按实际默认桌面组件识别，不按手机品牌猜测。其他桌面保留标准指令与显式上滑兜底。部分桌面没有独立抽屉，两种方式都可能无效果。发送成功不等于抽屉已打开；镜连不会更改手机桌面设置，演示只读模式不允许发送控制指令。 |
-| 截图 | 从选定手机取得 PNG，保存后可复制或在 Finder 中显示。手机不需要先生成临时截图文件；截图不会自动上传。受系统保护的内容仍可能无法捕获。 |
+| 截图 | 点击相机后，按回车即可复制整张原图；也可先裁剪、画矩形框、加箭头或文字，再点「复制截图」。随后在其他 Mac 应用按 ⌘V 粘贴。Esc 取消，⌘Z 撤销标注。受系统保护的内容仍可能无法捕获。 |
 | 录屏 | 使用手机传来的原视频流保存 MP4。开始或停止录制可能会重新打开该手机的投屏，界面会先说明；其他设备不受影响。正常收尾后才显示完成，异常中断的文件明确区分为未完成。 |
 | 连接自检 | 检查本机工具、设备授权/在线状态、Android 版本和屏幕尺寸，结合会话状态查看处理建议。不把目标码率或帧率上限当作实测值。 |
 | 自动恢复 | 主动开启后，意外断线时最多检查 3 次；仅当原已授权硬件身份、原连接方式（USB/Wi-Fi）和原 ADB socket 同时匹配，并重新出现在 ready 列表中，才重启投屏。可取消；主动停止、正常关闭投屏窗口或退出应用后不恢复。不会主动重新连接网络、重新配对、切换连接方式或猜测另一台手机。 |
@@ -58,9 +58,9 @@ Language changes update MirrorLink’s own interface without stopping active mir
 | 声音与文件 | 每台设备可单独选择是否转发声音，修改在该台下一次启动时生效。在投屏窗口点击发送文件，选好后直接发送至该手机的 Download/MirrorLink 目录；保留可读文件名并加短编号避免覆盖。选到 APK 会进入一次安装确认，也可直接点击安装 APK 按钮。已有同一应用时覆盖更新并保留数据，仍需签名匹配且版本不低于已安装版本。窗口内显示状态、取消及结果。 |
 | 问题反馈包 | 先查看脱敏后的结构化设备、应用和会话信息，再选择是否加入截图/录像，导出本地 ZIP。默认不附带画面或原始日志，不自动发送给任何人。 |
 
-截图和录像的保存位置可在设置中更改，也可打开文件夹查看。发送文件、截图、自检和导出期间会显示状态，并提供取消或明确结果。首次使用建议先连接一台手机确认操作，之后再扩展至多台。
+录像的默认保存位置可在设置中更改，也可打开文件夹查看。发送文件、截图、自检和导出期间会显示状态，并提供取消或明确结果。首次使用建议先连接一台手机确认操作，之后再扩展至多台。
 
-**English:** Device settings now remember nicknames, favorites and individual quality/audio/presentation/reconnect preferences. **Home**, **App Drawer**, **Screenshot**, **Start/Stop Recording**, **Send File**, and **Install APK** now live in the native toolbar at the top of each phone's mirroring window. Each toolbar controls only its own phone. Connection checks and local feedback export remain in the main client. File transfer starts immediately after selection; an APK opens one explicit confirmation. Results and cancellation stay in the phone window. Recording changes may restart only the affected mirroring session after confirmation. Window layouts apply when sessions start. Some launchers have no separate app drawer, so both the standard command and the upward-swipe alternative may have no effect; look for apps on the phone's home screen instead. Sending a command does not prove the drawer opened, and MirrorLink does not change launcher settings. Presentation mode disables device control and clipboard synchronization, but does not conceal phone notifications. Feedback exports contain a previewable, redacted report by default; screenshots and videos are included only when explicitly selected.
+**English:** Device settings now remember nicknames, favorites and individual quality/audio/presentation/reconnect preferences. **Home**, **App Drawer**, **Screenshot**, **Start/Stop Recording**, **Send File**, and **Install APK** now live in the native toolbar at the top of each phone's mirroring window. Each toolbar controls only its own phone. Click the camera and press Return to copy the original image. You can crop, draw rectangles or arrows, and add text before copying. Paste with ⌘V, undo with ⌘Z, or cancel with Esc. Connection checks and local feedback export remain in the main client. File transfer starts immediately after selection; an APK opens one explicit confirmation. Results and cancellation stay in the phone window. Recording changes may restart only the affected mirroring session after confirmation. Window layouts apply when sessions start. Some launchers have no separate app drawer, so both the standard command and the upward-swipe alternative may have no effect; look for apps on the phone's home screen instead. Sending a command does not prove the drawer opened, and MirrorLink does not change launcher settings. Presentation mode disables device control and clipboard synchronization, but does not conceal phone notifications. Feedback exports contain a previewable, redacted report by default; screenshots and videos are included only when explicitly selected.
 
 Optional recovery checks at most three times after an unexpected disconnect. Mirroring resumes only when the same authorized hardware identity reappears as **ready**, using the original USB/Wi-Fi transport and ADB socket. It does not actively reconnect a network endpoint, re-pair, switch transports, or choose another phone. Canceling recovery, manually stopping, normally closing the mirror window, or quitting the app prevents further recovery.
 

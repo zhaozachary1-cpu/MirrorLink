@@ -4,6 +4,8 @@ ROOT_DIR="${0:A:h:h}"
 CHECK_DIR="$ROOT_DIR/.build/mirrorlink-device-tools-checks"
 mkdir -p "$CHECK_DIR"
 swiftc -swift-version 5 \
+  "$ROOT_DIR/script/screenshot_markup_checks.swift" \
+  "$ROOT_DIR/Sources/MirrorLinkApp/Models/ScreenshotMarkup.swift" \
   "$ROOT_DIR/script/device_tools_checks.swift" \
   "$ROOT_DIR/Sources/MirrorLinkApp/Models/AppLanguage.swift" \
   "$ROOT_DIR/Sources/MirrorLinkApp/Support/L10n.swift" \

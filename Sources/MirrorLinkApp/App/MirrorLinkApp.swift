@@ -26,12 +26,24 @@ struct MirrorLinkApp: App {
         let deviceTools = DeviceToolsStore(paths: sessions.paths)
         _tools = StateObject(wrappedValue: deviceTools)
         sessions.windowToolState = { [weak deviceTools] device in deviceTools?.windowState(for: device) ?? [:] }
-        sessions.onWindowToolAction = { [weak deviceTools] action, device in
+        let screenshotEditors = ScreenshotEditors()
+        sessions.onWindowToolAction = { [weak deviceTools, weak sessions] action, device in
             switch action {
             case .home: deviceTools?.home(for: device)
             case .drawer: deviceTools?.openAppDrawer(for: device)
             case .swipe: deviceTools?.swipeUpForDrawer(for: device)
-            case .screenshot: deviceTools?.captureScreenshot(for: device)
+            case .screenshot:
+                guard let pid = sessions?.windowProcessID(for: device.id),
+                      let mirror = NSRunningApplication(processIdentifier: pid) else { return }
+                if screenshotEditors.reopen(for: device.id, from: mirror) { return }
+                let anchor = NSEvent.mouseLocation
+                deviceTools?.captureScreenshot(for: device) { [weak sessions, weak deviceTools] data in
+                    guard let sessions, sessions.windowProcessID(for: device.id) == pid else { return }
+                    screenshotEditors.open(data, for: device.id, title: sessions.displayName(for: device),
+                                           near: anchor, from: mirror) { copied in
+                        if copied { deviceTools?.didCopyScreenshot(for: device.id) }
+                    }
+                }
             case .cancel: deviceTools?.cancel(for: device.id)
             default: break
             }

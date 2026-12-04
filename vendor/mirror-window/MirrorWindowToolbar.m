@@ -18,6 +18,7 @@
 @property(nonatomic) BOOL closed;
 @property(nonatomic) BOOL dialogOpen;
 @property(nonatomic) NSPopover *result;
+@property(nonatomic) NSPanel *screenshotToast;
 @property(nonatomic) id closeObserver;
 @property(nonatomic) NSAlert *activeAlert;
 @property(nonatomic) NSSavePanel *activePanel;
@@ -186,10 +187,15 @@
         if (![message isKindOfClass:NSDictionary.class] || ![message[@"type"] isEqual:@"state"]) continue;
         NSString *previous = [self text:@"resultID"];
         NSString *previousStatus = [self text:@"status"];
+        NSString *previousCopy = [self text:@"copiedScreenshotID"];
         BOOL wasBusy = [self flag:@"busy"];
         BOOL wasError = [self flag:@"isError"];
         self.state = message;
         [self update];
+        NSString *copy = [self text:@"copiedScreenshotID"];
+        if (previous.length && copy.length && ![previousCopy isEqual:copy]) {
+            [self showScreenshotToast:[self text:@"copiedTitle"]];
+        }
         NSString *current = [self text:@"resultID"];
         BOOL resultChanged = ![current isEqual:previous];
         BOOL statusChanged = resultChanged || wasBusy != [self flag:@"busy"] ||
@@ -217,6 +223,46 @@
         }
     }
 }
+- (void)hideScreenshotToast {
+    if (!self.screenshotToast) return;
+    [self.window removeChildWindow:self.screenshotToast];
+    [self.screenshotToast orderOut:nil];
+    self.screenshotToast = nil;
+}
+- (void)showScreenshotToast:(NSString *)message {
+    if (!message.length || !self.window.visible) return;
+    [self hideScreenshotToast];
+    NSTextField *label = [NSTextField labelWithString:message];
+    label.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
+    label.textColor = NSColor.whiteColor;
+    label.alignment = NSTextAlignmentCenter;
+    label.lineBreakMode = NSLineBreakByTruncatingTail;
+    NSRect layout = [self.window convertRectToScreen:self.window.contentLayoutRect];
+    CGFloat width = MIN(NSWidth(layout), label.intrinsicContentSize.width + 28);
+    NSRect frame = NSMakeRect(round(NSMidX(layout) - width / 2), NSMaxY(layout) - 46, width, 32);
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:frame
+        styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
+        backing:NSBackingStoreBuffered defer:NO];
+    panel.opaque = NO;
+    panel.backgroundColor = NSColor.clearColor;
+    panel.ignoresMouseEvents = YES;
+    panel.hidesOnDeactivate = NO;
+    panel.hasShadow = YES;
+    panel.contentView.wantsLayer = YES;
+    panel.contentView.layer.cornerRadius = 16;
+    panel.contentView.layer.backgroundColor = [NSColor colorWithWhite:0.13 alpha:0.94].CGColor;
+    label.frame = NSMakeRect(8, round((32 - label.intrinsicContentSize.height) / 2), width - 16, label.intrinsicContentSize.height);
+    [panel.contentView addSubview:label];
+    self.screenshotToast = panel;
+    [self.window addChildWindow:panel ordered:NSWindowAbove];
+    [panel orderFront:nil];
+    NSAccessibilityPostNotificationWithUserInfo(label, NSAccessibilityAnnouncementRequestedNotification,
+        @{NSAccessibilityAnnouncementKey: message, NSAccessibilityPriorityKey: @(NSAccessibilityPriorityMedium)});
+    __weak MLWindowToolbar *weakOwner = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        if (weakOwner.screenshotToast == panel) [weakOwner hideScreenshotToast];
+    });
+}
 - (void)pressed:(NSButton *)sender {
     if (!sender.enabled || self.closed) return;
     [self.result close];
@@ -224,6 +270,13 @@
     // Forget it immediately so the next action cannot reopen the old popover.
     self.result = nil;
     NSString *action = sender.identifier;
+    if ([action isEqual:@"screenshot"]) {
+        [self showScreenshotToast:[self text:@"capturingTitle"]];
+        if (@available(macOS 14.0, *)) {
+            NSRunningApplication *host = [NSRunningApplication runningApplicationWithProcessIdentifier:getppid()];
+            if (host) [NSApp yieldActivationToApplication:host];
+        }
+    }
     if ([action isEqual:@"record"]) { [self confirmRecording]; return; }
     if ([action isEqual:@"more"]) { [self showMenu:sender]; return; }
     if ([action isEqual:@"sendFile"] || [action isEqual:@"installAPK"]) {
@@ -337,13 +390,11 @@
     swipe.enabled = [self flag:@"controlAllowed"] && ![self flag:@"busy"];
     [menu addItem:swipe];
     [menu addItem:NSMenuItem.separatorItem];
-    for (NSString *key in @[@"screenshotPath", @"recordingPath"]) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[self text:[key isEqual:@"screenshotPath"] ? @"showScreenshotTitle" : @"showRecordingTitle"] action:@selector(reveal:) keyEquivalent:@""];
-        item.target = self;
-        item.representedObject = [self text:key];
-        item.enabled = [self text:key].length > 0;
-        [menu addItem:item];
-    }
+    NSMenuItem *recording = [[NSMenuItem alloc] initWithTitle:[self text:@"showRecordingTitle"] action:@selector(reveal:) keyEquivalent:@""];
+    recording.target = self;
+    recording.representedObject = [self text:@"recordingPath"];
+    recording.enabled = [self text:@"recordingPath"].length > 0;
+    [menu addItem:recording];
     NSMenuItem *status = [[NSMenuItem alloc] initWithTitle:[self text:@"statusTitle"] action:@selector(result:) keyEquivalent:@""];
     status.target = self;
     status.enabled = [self text:@"status"].length > 0;
@@ -362,6 +413,7 @@
 - (void)invalidate {
     if (self.closed) return;
     self.closed = YES;
+    [self hideScreenshotToast];
     [self.activePanel cancel:nil];
     self.activeAlert = nil;
     self.alertAnswer = nil;

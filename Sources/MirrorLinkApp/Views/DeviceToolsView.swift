@@ -10,7 +10,6 @@ struct DeviceToolsView: View {
     let device: AndroidDevice
     @ToolViewState private var expanded = false
     @ToolViewState private var showsFeedback = false
-    @ToolViewState private var localMessage: LocalizedMessage?
 
     private var ready: Bool { store.connectedDevice(for: device.id)?.state == .ready }
     private var actionDevice: AndroidDevice { store.connectedDevice(for: device.id) ?? device }
@@ -28,13 +27,6 @@ struct DeviceToolsView: View {
             }
             DisclosureGroup(isExpanded: $expanded) {
                 VStack(alignment: .leading, spacing: 12) {
-                    if let screenshot = tools.lastScreenshotURL(for: device.id) {
-                        HStack {
-                            Text(L10n.tr("最近截图")).font(.caption).foregroundStyle(.secondary)
-                            Button(L10n.tr("复制截图")) { copyScreenshot(screenshot) }
-                            Button(L10n.tr("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([screenshot]) }
-                        }
-                    }
                     if let recording = store.lastRecordingURL(for: device.id) {
                         HStack {
                             Text(L10n.tr("已保存的录屏")).font(.caption).foregroundStyle(.secondary)
@@ -78,25 +70,12 @@ struct DeviceToolsView: View {
                     .foregroundStyle(tools.isError(for: device.id) ? Color.red : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let localMessage {
-                Text(localMessage.resolved).font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .sheet(isPresented: $showsFeedback) {
             FeedbackExportSheet(device: device, store: store).environmentObject(tools)
         }
     }
 
-    private func copyScreenshot(_ url: URL) {
-        guard let image = NSImage(contentsOf: url) else {
-            localMessage = L10n.message("截图文件无法读取，请重新截图。")
-            return
-        }
-        NSPasteboard.general.clearContents()
-        let copied = NSPasteboard.general.writeObjects([image])
-        localMessage = copied ? L10n.message("截图已复制到剪贴板。") : L10n.message("无法复制截图，请重试。")
-    }
 }
 
 private struct DeviceHealthView: View {

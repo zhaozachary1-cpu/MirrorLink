@@ -136,6 +136,7 @@ struct DeviceToolsChecks {
             }
             return
         }
+        checkScreenshotMarkup()
         let frame = png(), fixture = root.appendingPathComponent("fixture.png")
         try frame.write(to: fixture)
         let paths = ToolPaths(root: root, adb: URL(fileURLWithPath: "/bin/cat"),
@@ -147,25 +148,23 @@ struct DeviceToolsChecks {
         let device = AndroidDevice(serial: "usb-install-target", model: "Mock Phone", product: nil,
             transport: "USB", state: .ready, adbSocket: "tcp:5038", hardwareSerial: "SecretSerial123")
         let output = root.appendingPathComponent("captures", isDirectory: true)
-        let screenshot = try service.captureScreenshot(for: device, directory: output, cancellation: nil)
-        let savedFrame = try Data(contentsOf: screenshot)
-        expect(savedFrame == frame, "screenshot preserves every binary PNG byte")
+        let screenshot = try service.captureScreenshot(for: device, cancellation: nil)
+        expect(screenshot == frame, "screenshot preserves every binary PNG byte")
         expect(frame.contains(0) && frame.contains(where: { $0 > 127 }), "PNG fixture includes non-text bytes")
-        let second = try service.captureScreenshot(for: device, directory: output, cancellation: nil)
-        expect(second != screenshot && FileManager.default.fileExists(atPath: screenshot.path), "screenshots use independent non-overwriting names")
+        let second = try service.captureScreenshot(for: device, cancellation: nil)
+        expect(second == frame && !FileManager.default.fileExists(atPath: output.path), "capturing twice leaves the output folder untouched")
         expect(mock.calls.allSatisfy { $0.arguments.prefix(2) == ["-s", device.serial] && $0.environment["ADB_SERVER_SOCKET"] == "tcp:5038" }, "all ADB commands bind exact serial and daemon")
         expect(mock.calls.contains { $0.arguments.suffix(3) == ["exec-out", "screencap", "-p"] }, "screenshot uses exec-out without a device file")
         expect(!mock.calls.contains { $0.arguments.contains("pull") }, "screenshot never writes/pulls a remote screenshot")
         mock.mode = "badPNG"
-        rejects("invalid PNG is rejected") { _ = try service.captureScreenshot(for: device, directory: output, cancellation: nil) }
+        rejects("invalid PNG is rejected") { _ = try service.captureScreenshot(for: device, cancellation: nil) }
         mock.mode = "timeout"
-        rejects("screenshot timeout is rejected") { _ = try service.captureScreenshot(for: device, directory: output, cancellation: nil) }
+        rejects("screenshot timeout is rejected") { _ = try service.captureScreenshot(for: device, cancellation: nil) }
         mock.mode = "overflow"
-        rejects("oversized screenshot output is rejected") { _ = try service.captureScreenshot(for: device, directory: output, cancellation: nil) }
+        rejects("oversized screenshot output is rejected") { _ = try service.captureScreenshot(for: device, cancellation: nil) }
         mock.mode = "normal"
-        rejects("screenshot unwritable/non-directory destination fails") { _ = try service.captureScreenshot(for: device, directory: fixture, cancellation: nil) }
         let cancel = ProcessCancellation(); cancel.cancel(); mock.clear()
-        rejects("cancelled screenshot cannot start ADB") { _ = try service.captureScreenshot(for: device, directory: output, cancellation: cancel) }
+        rejects("cancelled screenshot cannot start ADB") { _ = try service.captureScreenshot(for: device, cancellation: cancel) }
         expect(mock.calls.isEmpty, "pre-cancelled capture issued no device command")
         expect(!DeviceToolsService.isCompletePNG(frame.dropLast(1)), "truncated PNG is rejected")
         let unauthorized = AndroidDevice(serial: "other", model: nil, product: nil, transport: "USB", state: .unauthorized, adbSocket: nil)
@@ -280,7 +279,7 @@ struct DeviceToolsChecks {
         let link = root.appendingPathComponent("linked.png")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: fixture)
         rejects("sending a symbolic link is rejected") { _ = try service.sendFile(link, to: device, cancellation: nil) }
-        rejects("sending a directory is rejected") { _ = try service.sendFile(output, to: device, cancellation: nil) }
+        rejects("sending a directory is rejected") { _ = try service.sendFile(root, to: device, cancellation: nil) }
         let snapshot = root.appendingPathComponent("snapshot.apk")
         try ToolFileSafety.copyRegularFile(apk, to: snapshot, cancellation: nil, preferClone: true)
         try Data("changed source".utf8).write(to: apk)
@@ -403,23 +402,34 @@ struct DeviceToolsChecks {
         expect(!store.isError(for: device.id) && store.status(for: device.id)?.contains("安装完成") == true,
                "APK completion publishes a visible result with elapsed time")
         expect(store.windowState(for: device)["resultID"] as? String != resultID, "new install gets a new identity for late-progress suppression")
+        var captures: [Data] = []
+        mock.png = frame
         mock.mode = "slow"; mock.clear()
-        store.captureScreenshot(for: device)
+        store.captureScreenshot(for: device) { captures.append($0) }
         expect(store.windowState(for: device)["installStatus"] as? String == "", "next unrelated operation removes APK-specific feedback")
         expect(store.isBusy(for: device.id), "store publishes per-device processing state")
-        store.captureScreenshot(for: device)
+        store.captureScreenshot(for: device) { captures.append($0) }
         try await Task.sleep(nanoseconds: 50_000_000)
         expect(mock.calls.count == 1, "busy device cannot start duplicate operations")
         store.cancel(for: device.id)
         for _ in 0..<100 where store.isBusy(for: device.id) { try await Task.sleep(nanoseconds: 10_000_000) }
-        expect(!store.isBusy(for: device.id) && store.lastScreenshotURL(for: device.id) == nil, "store cancellation produces no late screenshot result")
+        expect(!store.isBusy(for: device.id) && captures.isEmpty, "store cancellation produces no late screenshot result")
         expect(store.status(for: device.id) == DeviceToolsError.cancelled.message.resolved, "store retains a localized cancellation message")
-        store.captureScreenshot(for: device)
+        mock.mode = "normal"
+        store.captureScreenshot(for: device) { captures.append($0) }
+        for _ in 0..<100 where store.isBusy(for: device.id) { try await Task.sleep(nanoseconds: 10_000_000) }
+        expect(captures == [frame], "only a completed screenshot delivers the validated image for editing")
+        expect((store.windowState(for: device)["copiedScreenshotID"] as? String) == "", "capture alone never reports a clipboard write")
+        store.didCopyScreenshot(for: device.id)
+        expect(!(store.windowState(for: device)["copiedScreenshotID"] as? String ?? "").isEmpty, "confirmed copy publishes feedback to its device")
+        mock.mode = "slow"
+        store.captureScreenshot(for: device) { captures.append($0) }
         try await Task.sleep(nanoseconds: 30_000_000)
         store.shutdown()
         let statusAtShutdown = store.status(for: device.id)
         try await Task.sleep(nanoseconds: 80_000_000)
         expect(!store.isBusy(for: device.id) && store.status(for: device.id) == statusAtShutdown, "shutdown cancels workers and suppresses late callbacks")
+        expect(captures == [frame], "shutdown never opens a late screenshot editor")
         let callsAtShutdown = mock.calls.count
         store.home(for: device)
         try await Task.sleep(nanoseconds: 30_000_000)

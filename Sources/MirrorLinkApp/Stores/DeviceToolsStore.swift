@@ -8,7 +8,7 @@ final class DeviceToolsStore: ObservableObject {
     @Published private var statuses: [String: LocalizedMessage] = [:]
     @Published private var errors: Set<String> = []
     @Published private var busy: Set<String> = []
-    @Published private var screenshots: [String: URL] = [:]
+    private var copiedScreenshotIDs: [String: UUID] = [:]
     @Published private var healthReports: [String: DeviceHealthReport] = [:]
     @Published private var feedbackMessage: LocalizedMessage?
     @Published private(set) var feedbackIsBusy = false
@@ -72,7 +72,6 @@ final class DeviceToolsStore: ObservableObject {
         return message.resolved
     }
     func isError(for id: String) -> Bool { errors.contains(id) }
-    func lastScreenshotURL(for id: String) -> URL? { screenshots[id] }
     func healthReport(for id: String) -> DeviceHealthReport? { healthReports[id] }
     func windowState(for device: AndroidDevice) -> [String: Any] {
         let showAPK = apkOperations.contains(device.id) && (isBusy(for: device.id) ||
@@ -80,15 +79,20 @@ final class DeviceToolsStore: ObservableObject {
         return ["busy": isBusy(for: device.id), "status": status(for: device.id) ?? "",
          "installStatus": showAPK ? status(for: device.id) ?? "" : "",
          "isError": isError(for: device.id), "resultID": statusVersions[device.id]?.uuidString ?? "initial",
-         "screenshotPath": screenshots[device.id]?.path ?? "", "directory": outputDirectory.path]
+         "copiedScreenshotID": copiedScreenshotIDs[device.id]?.uuidString ?? "", "directory": outputDirectory.path]
     }
 
-    func captureScreenshot(for device: AndroidDevice) {
-        let directory = outputDirectory
-        perform(device, message: L10n.message("正在截取原始画面…")) { service, token, _ in
-            .screenshot(try service.captureScreenshot(for: device, directory: directory, cancellation: token))
+    func captureScreenshot(for device: AndroidDevice, onCapture: @escaping (Data) -> Void) {
+        perform(device, message: L10n.message("正在截取原始画面…"), onCapture: onCapture) { service, token, _ in
+            .screenshot(try service.captureScreenshot(for: device, cancellation: token))
         }
     }
+
+    func didCopyScreenshot(for id: String) {
+        copiedScreenshotIDs[id] = UUID()
+        if statuses[id]?.key == "截图已就绪。" { statuses[id] = L10n.message("截图已复制到剪贴板。") }
+    }
+
     func sendFile(_ url: URL, to device: AndroidDevice) {
         perform(device, message: L10n.message("正在发送文件…"),
                 cancellationMessage: L10n.message("发送已停止，手机可能保留部分文件。")) { service, token, _ in
@@ -179,10 +183,10 @@ final class DeviceToolsStore: ObservableObject {
         }
     }
 
-    private enum Output: Sendable { case screenshot(URL), health(DeviceHealthReport), message(LocalizedMessage) }
+    private enum Output: Sendable { case screenshot(Data), health(DeviceHealthReport), message(LocalizedMessage) }
     private func perform(_ device: AndroidDevice, message: LocalizedMessage,
                          cancellationMessage: LocalizedMessage = L10n.message("操作已取消。"),
-                         isAPK: Bool = false,
+                         isAPK: Bool = false, onCapture: ((Data) -> Void)? = nil,
                          operation: @escaping @Sendable (DeviceToolsService, ProcessCancellation,
                              @Sendable (LocalizedMessage) -> Void) throws -> Output) {
         let id = device.id
@@ -219,7 +223,9 @@ final class DeviceToolsStore: ObservableObject {
                 switch result {
                 case let .success(output):
                     switch output {
-                    case let .screenshot(url): self.screenshots[id] = url; self.statuses[id] = L10n.message("原始 PNG 截图已保存。")
+                    case let .screenshot(data):
+                        self.statuses[id] = L10n.message("截图已就绪。")
+                        onCapture?(data)
                     case let .health(report): self.healthReports[id] = report; self.statuses[id] = L10n.message("连接健康检测完成。")
                     case let .message(message): self.statuses[id] = message
                     }

@@ -155,6 +155,11 @@ final class MirrorSessionStore: ObservableObject {
         persistSelection()
     }
 
+    func windowProcessID(for deviceID: String) -> pid_t? {
+        guard let session = runningSessions[deviceID], !session.stopRequested, session.process.isRunning else { return nil }
+        return session.process.processIdentifier
+    }
+
     func displayName(for device: AndroidDevice) -> String {
         let options = preferences(for: device)
         if !options.nickname.isEmpty { return options.nickname }
@@ -1021,7 +1026,9 @@ final class MirrorSessionStore: ObservableObject {
         state["recordingPath"] = completedRecordings[id]?.path ?? ""
         state["homeTitle"] = L10n.tr("返回桌面")
         state["drawerTitle"] = L10n.tr("应用列表")
-        state["screenshotTitle"] = L10n.tr("保存截图")
+        state["screenshotTitle"] = L10n.tr("截图与标注")
+        state["capturingTitle"] = L10n.tr("正在截取原始画面…")
+        state["copiedTitle"] = L10n.tr("截图已复制到剪贴板。")
         state["recordTitle"] = session.recording != nil ? L10n.tr("结束录屏") : L10n.tr("开始录屏…")
         state["moreTitle"] = L10n.tr("更多投屏操作")
         state["showMainTitle"] = L10n.tr("连接其他手机…")
@@ -1036,7 +1043,6 @@ final class MirrorSessionStore: ObservableObject {
         state["sendExplanation"] = L10n.tr("发送到手机下载文件夹（最大 2 GB）；APK 需确认安装。")
         state["cancelOperationTitle"] = L10n.tr("取消操作")
         state["swipeTitle"] = L10n.tr("尝试上滑打开应用列表")
-        state["showScreenshotTitle"] = L10n.tr("显示最近截图")
         state["showRecordingTitle"] = L10n.tr("显示最近录屏")
         state["statusTitle"] = L10n.tr("查看操作结果")
         state["startTitle"] = L10n.tr("开始这台设备的录屏？")
