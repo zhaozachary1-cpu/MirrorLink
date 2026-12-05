@@ -1019,6 +1019,7 @@ final class MirrorSessionStore: ObservableObject {
         let ready = !shuttingDown && !session.stopRequested && sessionStates[id] == .mirroring
         var state = windowToolState?(session.device) ?? [:]
         state["type"] = "state"
+        state["language"] = L10n.language.rawValue
         state["ready"] = ready
         state["controlAllowed"] = ready && !isPresentationMode(for: session.device)
         state["recording"] = session.recording != nil
@@ -1026,7 +1027,7 @@ final class MirrorSessionStore: ObservableObject {
         state["recordingPath"] = completedRecordings[id]?.path ?? ""
         state["homeTitle"] = L10n.tr("返回桌面")
         state["drawerTitle"] = L10n.tr("应用列表")
-        state["screenshotTitle"] = L10n.tr("截图与标注")
+        state["screenshotTitle"] = L10n.tr("截图与标注（⇧⌘S）")
         state["capturingTitle"] = L10n.tr("正在截取原始画面…")
         state["copiedTitle"] = L10n.tr("截图已复制到剪贴板。")
         state["recordTitle"] = session.recording != nil ? L10n.tr("结束录屏") : L10n.tr("开始录屏…")

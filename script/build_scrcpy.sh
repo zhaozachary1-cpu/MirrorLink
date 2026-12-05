@@ -34,6 +34,9 @@ SCRCPY="$WORK/sources/scrcpy-4.1"
 patch --silent -d "$SCRCPY" -p1 < "$ROOT_DIR/vendor/mirror-window/scrcpy.patch"
 cp "$ROOT_DIR/vendor/mirror-window/MirrorWindowToolbar.m" "$SCRCPY/app/src/mirrorlink_toolbar.m"
 cp "$ROOT_DIR/vendor/mirror-window/MirrorWindowToolbar.h" "$SCRCPY/app/src/mirrorlink_toolbar.h"
+for file in MirrorBrowserShare MirrorShareFrame; do
+  cp "$ROOT_DIR/vendor/mirror-window/$file.m" "$ROOT_DIR/vendor/mirror-window/$file.h" "$SCRCPY/app/src/"
+done
 JOBS="${MIRRORLINK_BUILD_JOBS:-6}"
 for architecture in "${ARCHITECTURES[@]}"; do
   PREFIX="$WORK/install/$architecture"

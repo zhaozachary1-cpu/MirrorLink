@@ -1,2 +1,2 @@
 "CFBundleDisplayName" = "MirrorLink";
-"NSLocalNetworkUsageDescription" = "MirrorLink discovers and connects to Android phones on the same Wi-Fi network after you authorize wireless debugging, so you can mirror their screens.";
+"NSLocalNetworkUsageDescription" = "MirrorLink connects to authorized wireless phones and shares their screens with local browsers when you start sharing.";

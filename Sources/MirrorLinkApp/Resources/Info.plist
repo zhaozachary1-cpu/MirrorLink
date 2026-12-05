@@ -26,9 +26,9 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>CFBundleShortVersionString</key>
-    <string>0.6.1</string>
+    <string>0.6.2</string>
 	<key>CFBundleVersion</key>
-    <string>24</string>
+    <string>25</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/zhaozachary1-cpu/MirrorLink/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
@@ -50,7 +50,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>镜连需要发现并连接同一 Wi-Fi 下、已由你授权无线调试的 Android 手机以进行投屏。</string>
+	<string>镜连连接已授权的无线手机，也可在你开始旁观时向同一局域网分享画面。</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_adb-tls-pairing._tcp</string>

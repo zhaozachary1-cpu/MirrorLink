@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="{{language}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>{{title}}</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; background: #111315; color: #f5f6f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); border-bottom: 1px solid #303438; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  header span, p { color: #bdc3ca; }
+  main { display: grid; place-items: center; min-height: 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); }
+  img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  main > * { grid-area: 1/1; }
+  section { text-align: center; padding: 16px; }
+  p { margin: 0; }
+  button { margin-top: 16px; min-height: 44px; padding: 0 18px; border-radius: 9px; border: 1px solid #525b66; background: #262b31; color: inherit; font: inherit; cursor: pointer; }
+  button:hover { background: #353c45; }
+  button:focus-visible { outline: 2px solid #85b6ff; outline-offset: 3px; }
+  [hidden] { display: none; }
+</style>
+<header><h1>{{title}}</h1><span>{{readOnly}}</span></header>
+<main>
+  <img id="picture" alt="{{picture}}" hidden>
+  <section id="notice"><p id="status" role="status" data-ended="{{ended}}">{{waiting}}</p><button id="retry" hidden>{{retry}}</button></section>
+</main>
+<script>
+  const image = document.getElementById('picture');
+  const notice = document.getElementById('notice');
+  const statusText = document.getElementById('status');
+  const retry = document.getElementById('retry');
+  const waiting = statusText.textContent;
+  let generation = 0, timer, request, currentURL, version;
+
+  function clearView() {
+    generation++;
+    clearTimeout(timer);
+    request?.abort();
+    image.hidden = true;
+    image.removeAttribute('src');
+    if (currentURL) URL.revokeObjectURL(currentURL);
+    currentURL = null;
+    version = '';
+    notice.hidden = false;
+    statusText.textContent = waiting;
+    retry.hidden = true;
+  }
+  async function poll(id) {
+    const controller = new AbortController();
+    request = controller;
+    const timeout = setTimeout(() => controller.abort(), 4500);
+    let nextURL;
+    try {
+      const result = await fetch('frame?v=' + version, { cache: 'no-store', signal: controller.signal, referrerPolicy: 'no-referrer' });
+      if (result.status === 200) {
+        nextURL = URL.createObjectURL(await result.blob());
+        const frame = new Image();
+        frame.src = nextURL;
+        await frame.decode();
+        if (id !== generation) return;
+        image.src = nextURL;
+        if (currentURL) URL.revokeObjectURL(currentURL);
+        currentURL = nextURL;
+        nextURL = null;
+        version = result.headers.get('X-Mirror-Frame') || '';
+        image.hidden = false;
+        notice.hidden = true;
+      } else if (result.status !== 204) throw new Error();
+      if (id === generation) timer = setTimeout(() => poll(id), 145);
+    } catch {
+      if (id !== generation) return;
+      clearView();
+      statusText.textContent = statusText.dataset.ended;
+      retry.hidden = false;
+    } finally {
+      clearTimeout(timeout);
+      if (nextURL) URL.revokeObjectURL(nextURL);
+    }
+  }
+  function resume() { clearView(); if (!document.hidden) poll(generation); }
+  retry.addEventListener('click', resume);
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('pagehide', clearView);
+  window.addEventListener('pageshow', resume);
+</script>
+</html>

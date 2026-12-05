@@ -39,7 +39,9 @@ Language changes update MirrorLink’s own interface without stopping active mir
 
 手机/服务名称、序列号、地址、已有诊断日志和第三方返回的原始错误不会被改写。中英文资源分别位于 `Sources/MirrorLinkApp/Resources/Localizations/zh-Hans.lproj/` 与 `en.lproj/`。本地化检查与尚未完成的原生界面验收见 [LOCALIZATION-QA.md](LOCALIZATION-QA.md)。
 
-## 常用设备、演示与设备工具（0.6.0）
+## 常用设备、演示与设备工具
+
+下表的当前窗口截图快捷键、手机熄屏及浏览器旁观从 **0.6.2 验收版**提供。[Pixel 6 真机验证记录](TOOLS-QA.md)
 
 每台手机有独立的设置和工具，操作前请确认设备名称。返回桌面、应用列表、截图、开始/结束录屏、发送文件和安装 APK 六个按钮位于每台手机的投屏窗口顶部。按钮只操作该窗口对应的手机，鼠标停留可查看说明；“更多投屏操作”中提供上滑兼容方式、查看结果和打开最近录屏。主客户端保留设备设置、自检与反馈，无需来回切换窗口操作。
 
@@ -49,7 +51,9 @@ Language changes update MirrorLink’s own interface without stopping active mir
 | --- | --- |
 | 常用设备 | 设置昵称并收藏，保留每台设备的画质、声音、演示和自动恢复偏好。独立画质可选择继承全局。记忆设置不等于获得新授权，未确认身份的无线地址不能充当永久设备身份。 |
 | 返回桌面 / 应用列表 | 对当前手机发送返回桌面或应用列表指令；已在 V2520 验证的 vivo 桌面自动使用上滑方式，按实际默认桌面组件识别，不按手机品牌猜测。其他桌面保留标准指令与显式上滑兜底。部分桌面没有独立抽屉，两种方式都可能无效果。发送成功不等于抽屉已打开；镜连不会更改手机桌面设置，演示只读模式不允许发送控制指令。 |
-| 截图 | 点击相机后，按回车即可复制整张原图；也可先裁剪、画矩形框、加箭头或文字，再点「复制截图」。随后在其他 Mac 应用按 ⌘V 粘贴。Esc 取消，⌘Z 撤销标注。受系统保护的内容仍可能无法捕获。 |
+| 截图 | 在当前投屏窗口按 ⇧⌘S 或点击相机，回车复制原图。也可以先裁剪、画框、加箭头或文字，再复制到其他 Mac 应用。Esc 取消，⌘Z 撤销标注。受系统保护的内容仍可能无法捕获。 |
+| 手机熄屏 | 在「更多投屏操作」选择「熄灭手机屏幕」，继续在 Mac 查看和操作这台手机。需要时选择「点亮手机屏幕」。这两项仅在允许控制的投屏中可用。 |
+| 浏览器旁观 | 在「更多投屏操作」选择「开始浏览器旁观…」，确认后把链接发给同一局域网的同事。浏览器只接收这台手机的画面，无音频。分享使用未加密的本地 HTTP，请使用可信网络。可随时结束，关闭投屏或满一小时也会使链接失效。 |
 | 录屏 | 使用手机传来的原视频流保存 MP4。开始或停止录制可能会重新打开该手机的投屏，界面会先说明；其他设备不受影响。正常收尾后才显示完成，异常中断的文件明确区分为未完成。 |
 | 连接自检 | 检查本机工具、设备授权/在线状态、Android 版本和屏幕尺寸，结合会话状态查看处理建议。不把目标码率或帧率上限当作实测值。 |
 | 自动恢复 | 主动开启后，意外断线时最多检查 3 次；仅当原已授权硬件身份、原连接方式（USB/Wi-Fi）和原 ADB socket 同时匹配，并重新出现在 ready 列表中，才重启投屏。可取消；主动停止、正常关闭投屏窗口或退出应用后不恢复。不会主动重新连接网络、重新配对、切换连接方式或猜测另一台手机。 |
@@ -60,7 +64,7 @@ Language changes update MirrorLink’s own interface without stopping active mir
 
 录像的默认保存位置可在设置中更改，也可打开文件夹查看。发送文件、截图、自检和导出期间会显示状态，并提供取消或明确结果。首次使用建议先连接一台手机确认操作，之后再扩展至多台。
 
-**English:** Device settings now remember nicknames, favorites and individual quality/audio/presentation/reconnect preferences. **Home**, **App Drawer**, **Screenshot**, **Start/Stop Recording**, **Send File**, and **Install APK** now live in the native toolbar at the top of each phone's mirroring window. Each toolbar controls only its own phone. Click the camera and press Return to copy the original image. You can crop, draw rectangles or arrows, and add text before copying. Paste with ⌘V, undo with ⌘Z, or cancel with Esc. Connection checks and local feedback export remain in the main client. File transfer starts immediately after selection; an APK opens one explicit confirmation. Results and cancellation stay in the phone window. Recording changes may restart only the affected mirroring session after confirmation. Window layouts apply when sessions start. Some launchers have no separate app drawer, so both the standard command and the upward-swipe alternative may have no effect; look for apps on the phone's home screen instead. Sending a command does not prove the drawer opened, and MirrorLink does not change launcher settings. Presentation mode disables device control and clipboard synchronization, but does not conceal phone notifications. Feedback exports contain a previewable, redacted report by default; screenshots and videos are included only when explicitly selected.
+**English:** Device settings now remember nicknames, favorites and individual quality/audio/presentation/reconnect preferences. **Home**, **App Drawer**, **Screenshot**, **Start/Stop Recording**, **Send File**, and **Install APK** now live in the native toolbar at the top of each phone's mirroring window. Each toolbar controls only its own phone. Press Shift-Command-S in the focused mirror or click the camera, then press Return to copy. In More, turn the phone display off or back on. Start Browser Viewing to copy a read-only link for the current phone on a trusted LAN. It carries video frames over local HTTP and expires after an hour or when sharing or mirroring stops. You can crop, draw rectangles or arrows, and add text before copying. Paste with ⌘V, undo with ⌘Z, or cancel with Esc. Connection checks and local feedback export remain in the main client. File transfer starts immediately after selection; an APK opens one explicit confirmation. Results and cancellation stay in the phone window. Recording changes may restart only the affected mirroring session after confirmation. Window layouts apply when sessions start. Some launchers have no separate app drawer, so both the standard command and the upward-swipe alternative may have no effect; look for apps on the phone's home screen instead. Sending a command does not prove the drawer opened, and MirrorLink does not change launcher settings. Presentation mode disables device control and clipboard synchronization, but does not conceal phone notifications. Feedback exports contain a previewable, redacted report by default; screenshots and videos are included only when explicitly selected.
 
 Optional recovery checks at most three times after an unexpected disconnect. Mirroring resumes only when the same authorized hardware identity reappears as **ready**, using the original USB/Wi-Fi transport and ADB socket. It does not actively reconnect a network endpoint, re-pair, switch transports, or choose another phone. Canceling recovery, manually stopping, normally closing the mirror window, or quitting the app prevents further recovery.
 

@@ -17,12 +17,6 @@ struct DetailView: View {
                     Text(L10n.tr("无线连接")).tag(ConnectionMethod.wireless)
                 }.pickerStyle(.segmented)
 
-                if store.connectionMethod == .wired || wireless.mode == .nearby {
-                    Text(L10n.tr("连接手机，开始投屏"))
-                        .font(.title2.weight(.semibold))
-                        .padding(.top, 4)
-                }
-
                 if store.globalErrorMessage != nil { StatusCard(store: store) }
 
                 if !store.devicesForConnectionMethod.isEmpty {

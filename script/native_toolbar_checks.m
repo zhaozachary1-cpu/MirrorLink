@@ -71,6 +71,20 @@ void *SDL_GetPointerProperty(SDL_PropertiesID props, const char *name, void *fal
 }
 @end
 
+@interface MLKeyWindow : NSWindow
+@property BOOL focusedForTest;
+@end
+@implementation MLKeyWindow
+- (BOOL)isKeyWindow { return self.focusedForTest; }
+@end
+
+struct TestPanelPower { int requests; bool on; };
+static bool testPower(void *context, bool on) {
+    struct TestPanelPower *panel = context;
+    panel->requests++; panel->on = on;
+    return true;
+}
+
 static NSUInteger checks;
 static void check(BOOL condition, NSString *name) {
     if (!condition) { fprintf(stderr, "FAIL: %s\n", name.UTF8String); exit(1); }
@@ -163,7 +177,30 @@ int main(void) {
         files.requests = [NSMutableArray new];
         for (NSString *key in @[@"home", @"drawer", @"screenshot", @"record", @"sendFile", @"installAPK", @"more"]) {
             files.buttons[key] = [NSButton new];
+            files.buttons[key].identifier = key;
         }
+        MLKeyWindow *keyWindow = [MLKeyWindow new]; files.window = keyWindow;
+        [files update]; keyWindow.focusedForTest = YES;
+        SDL_KeyboardEvent shortcut = {.type = SDL_EVENT_KEY_DOWN, .key = SDLK_S, .mod = SDL_KMOD_LGUI | SDL_KMOD_LSHIFT};
+        check([files handleScreenshotKey:&shortcut] && [files.requests.lastObject[@"action"] isEqual:@"screenshot"],
+              @"focused shortcut takes the same action as the camera");
+        shortcut.repeat = YES;
+        check([files handleScreenshotKey:&shortcut] && files.requests.count == 1, @"holding shortcut cannot repeat capture");
+        shortcut.type = SDL_EVENT_KEY_UP; shortcut.mod = 0;
+        check([files handleScreenshotKey:&shortcut], @"key up is consumed even when modifiers were released first");
+        shortcut.type = SDL_EVENT_KEY_DOWN; shortcut.repeat = NO;
+        check(![files handleScreenshotKey:&shortcut], @"ordinary typing passes through");
+        shortcut.mod = SDL_KMOD_LGUI | SDL_KMOD_LSHIFT;
+        keyWindow.focusedForTest = NO;
+        check(![files handleScreenshotKey:&shortcut] && files.requests.count == 1, @"background mirror ignores shortcut");
+        struct TestPanelPower power = {0}; files.screen = &power; files.displayPower = testPower;
+        NSMenuItem *screen = [NSMenuItem new]; screen.tag = 0; [files screenPower:screen];
+        check(power.requests == 1 && !power.on, @"off queues an explicit display-only off request");
+        screen.tag = 1; [files screenPower:screen];
+        check(power.requests == 2 && power.on, @"on queues an explicit display-only on request");
+        NSDictionary *normalState = files.state; files.state = @{}; [files screenPower:screen];
+        check(power.requests == 2, @"read-only or unready mirrors cannot request phone screen power");
+        files.state = normalState; files.window = nil; [files.requests removeAllObjects];
         MLTestFilePanel *panel = [MLTestFilePanel new]; files.testPanel = panel;
         panel.response = NSModalResponseCancel;
         __weak MLPanelTestToolbar *weakFiles = files;

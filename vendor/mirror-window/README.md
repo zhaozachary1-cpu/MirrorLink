@@ -9,7 +9,8 @@ Each MirrorLink-owned child inherits a private Unix datagram socket as stdin.
 An explicit environment marker and socket-type check enable the toolbar.
 Actions are enums, never shell commands. The parent validates the active
 session token, original device route, presentation mode, busy state and paths.
-There is no network listener, authentication secret, or filesystem socket.
+The control channel is private to the two processes. Browser viewers only have
+read access to a separate, temporary HTTP endpoint when the host starts sharing.
 
 Toolbar buttons, native file panels, installation and recording confirmations,
 operation status and cancellation all belong to the actual SDL Cocoa window.
@@ -26,6 +27,13 @@ including APK confirmation and recording save cancellation. Closing a session
 cancels its owned panel and prevents a late file action.
 State is bilingual, bounded, nonblocking and deduplicated. Socket buffers are
 configured above Darwin's default 2 KB to fit localized states and media paths.
+
+Shift-Command-S uses the focused SDL window's camera action. Display power uses
+the connected scrcpy controller. Browser viewing binds one LAN address and
+accepts requests from its subnet with an unguessable link for up to one hour.
+Viewers request JPEGs from the existing decoded video. One serial encoder
+coalesces requests, caps the long side at 1280 pixels and skips unchanged frames.
+Ending the share, leaving that network or closing the mirror cancels connections.
 
 The signed nested `MirrorLinkWindow.app` gives these windows a distinct native
 identity. The compatibility `Contents/MacOS/scrcpy` link stays inside the

@@ -13,5 +13,6 @@
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSLocalNetworkUsageDescription</key><string>Share this phone's screen with invited browsers on your local network.</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>

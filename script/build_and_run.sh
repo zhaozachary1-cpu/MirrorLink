@@ -147,7 +147,9 @@ cp "$ROOT_DIR/Sources/MirrorLinkApp/Resources/Info.plist" "$CONTENTS_DIR/Info.pl
 # by Bundle.module during SwiftPM tests and Bundle.main after installation.
 for language in en zh-Hans; do
   ditto "$ROOT_DIR/Sources/MirrorLinkApp/Resources/Localizations/$language.lproj" "$RESOURCES_DIR/$language.lproj"
+  ditto "$RESOURCES_DIR/$language.lproj" "$PHONE_APP/Contents/Resources/$language.lproj"
 done
+cp "$ROOT_DIR/vendor/mirror-window/BrowserViewer.html" "$PHONE_APP/Contents/Resources/BrowserViewer.html"
 cp "$ROOT_DIR/README.md" "$RESOURCES_DIR/README.md"
 for notice in LICENSE NOTICE THIRD_PARTY_NOTICES.md; do
   cp "$ROOT_DIR/$notice" "$RESOURCES_DIR/$notice"
