@@ -348,10 +348,10 @@ private final class SessionChecks {
         store.clearDeviceSelection()
         try await refresh(store)
         try check(store.selectedDeviceIDs.isEmpty, "periodic refresh respects Clear Selection")
-        try check(store.displayedDevices.map(\.id) == [a.id], "detected phone stays on main page without selection or a session")
+        try check(store.devicesForConnectionMethod.map(\.id) == [a.id], "detected phone stays on main page without selection or a session")
         source.set([a, b])
         try await refresh(store)
-        try check(Set(store.displayedDevices.map(\.id)) == [a.id, b.id] && store.selectedDeviceIDs.isEmpty,
+        try check(Set(store.devicesForConnectionMethod.map(\.id)) == [a.id, b.id] && store.selectedDeviceIDs.isEmpty,
                   "all detected phones appear directly while batch selection remains optional")
         store.selectAllReadyDevices()
         store.startMirroring()
@@ -376,7 +376,8 @@ private final class SessionChecks {
         store.clearDeviceSelection()
         source.set([])
         try await refresh(store)
-        try check(store.runningCount == 2 && store.displayedDevices.count == 2, "deselection and USB removal retain independent controls")
+        try check(store.devicesForConnectionMethod.isEmpty, "unplugged phones disappear from home even before their processes exit")
+        try check(store.runningCount == 2 && store.displayedDevices.count == 2, "hidden sessions retain independent controls")
         store.stopMirroring(for: a.id)
         try await wait("stop only first") { !store.isMirroring(for: a.id) }
         try check(store.isMirroring(for: b.id) && store.sessionState(for: b) == .mirroring, "individual stop leaves other phone running")
@@ -385,6 +386,8 @@ private final class SessionChecks {
         let offline = device("OFFLINE", state: .offline)
         source.set([a, b, unauthorized, offline])
         try await refresh(store)
+        try check(Set(store.devicesForConnectionMethod.map(\.id)) == [a.id, b.id, unauthorized.id],
+                  "an offline transport is hidden while a plugged-in unauthorized phone can request authorization")
         store.selectAllReadyDevices()
         try check(store.selectedDeviceIDs == [a.id, b.id], "Select All excludes unauthorized and offline devices")
         store.setDeviceSelected(unauthorized.id, isSelected: true)
@@ -396,6 +399,24 @@ private final class SessionChecks {
         try await wait("independent failure") { store.sessionState(for: b).isFailure && !store.isMirroring(for: b.id) }
         try check(store.sessionState(for: a) == .mirroring && store.sessionSummary.contains("1 台失败"), "failure remains visible while another phone continues mirroring")
         try check(store.canStart(for: b.id), "terminated failed session can be retried")
+        try check(store.devicesForConnectionMethod.contains { $0.id == b.id }, "a failed mirror on a connected phone stays on home for retry")
+        store.selectConnectionMethod(.wireless)
+        try await wait("switch away from connected failure") { !store.isRefreshing }
+        store.selectConnectionMethod(.wired)
+        try await wait("switch back to connected failure") { !store.isRefreshing }
+        try check(store.deviceListState(for: b).isFailure, "switching connection tabs does not clear a failure on a still-connected phone")
+        source.set([a, device(b.serial, socket: b.adbSocket, state: .offline)])
+        try await refresh(store)
+        try check(store.devicesForConnectionMethod.map(\.id) == [a.id], "an offline report hides a previously ready phone with a failed session")
+        source.set([a, offline])
+        try await refresh(store)
+        try check(store.devicesForConnectionMethod.map(\.id) == [a.id] && store.isMirroring(for: a.id),
+                  "a disconnected failed phone disappears without disturbing the connected mirror")
+        source.set([a, b])
+        try await refresh(store)
+        try check(store.devicesForConnectionMethod.filter { $0.id == b.id }.count == 1 && store.deviceListState(for: b) == .idle && store.canStart(for: b.id),
+                  "reconnecting restores one startable phone without its old failure")
+        try check(store.sessionState(for: b).isFailure, "diagnostics retain the previous failure after reconnection")
         try write("", serial: b.serial, suffix: "command")
         store.startMirroring(for: b.id)
         try await wait("retry") { store.sessionState(for: b) == .mirroring }
@@ -524,6 +545,39 @@ private final class SessionChecks {
         try await refresh(badStore)
         badStore.startMirroring()
         try check(badStore.sessionState(for: a).isFailure && !badStore.isMirroring && badStore.canStart, "Process.run failure leaves no phantom active session")
+
+        let dropSource = SnapshotSource()
+        let dropStore = makeStore(dropSource)
+        let dropping = AndroidDevice(serial: "192.0.2.6:44444", model: "Wi-Fi", product: nil, transport: "Wi-Fi", state: .ready, adbSocket: nil)
+        dropSource.set([dropping])
+        dropStore.selectConnectionMethod(.wireless)
+        try await wait("discover wireless phone") { !dropStore.isRefreshing }
+        dropStore.startMirroring(for: dropping.id)
+        try await wait("wireless phone mirroring") { dropStore.sessionState(for: dropping) == .mirroring }
+        dropSource.setDelay(0.5)
+        let previousReads = dropSource.readCount
+        dropStore.refresh(silent: true)
+        try await wait("scan captured the old phone list") { dropSource.readCount > previousReads }
+        dropSource.set([])
+        try write("disconnect", serial: dropping.serial, suffix: "command")
+        try await wait("wireless transport closed") { !dropStore.isMirroring }
+        try check(dropStore.isRefreshing && dropStore.devicesForConnectionMethod.isEmpty,
+                  "a confirmed disconnect hides its phone immediately while discovery is still running")
+        var republishedOldRoute = false
+        let observation = dropStore.$devices.dropFirst().sink { if !$0.isEmpty { republishedOldRoute = true } }
+        try await wait("fresh scan after disconnect") { !dropStore.isRefreshing }
+        observation.cancel()
+        try check(!republishedOldRoute && dropSource.readCount == previousReads + 2, "a scan from before the disconnect cannot bring the card back")
+        try write("", serial: dropping.serial, suffix: "command")
+        dropSource.setDelay(0)
+        dropSource.set([dropping])
+        try await refresh(dropStore)
+        dropStore.startMirroring(for: dropping.id)
+        try await wait("wireless phone connected again") { dropStore.sessionState(for: dropping) == .mirroring }
+        try write("disconnect", serial: dropping.serial, suffix: "command")
+        try await wait("phone back before next scan") { !dropStore.isMirroring && !dropStore.isRefreshing && dropStore.canStart(for: dropping.id) }
+        try check(dropStore.devicesForConnectionMethod.count == 1 && dropStore.deviceListState(for: dropping) == .idle,
+                  "a fast reconnection between scans gets a fresh start button")
 
         let mixedSource = SnapshotSource()
         let mixedStore = makeStore(mixedSource)
@@ -890,8 +944,12 @@ private extension SessionChecks {
         missingSource.set([device("DIFFERENT-PHONE")])
         try write("disconnect", serial: missing.serial, suffix: "command")
         try await wait("missing waits") { missingStore.hasPendingReconnect }
+        try await wait("disconnect refreshes home without waiting for its periodic timer") {
+            missingStore.devicesForConnectionMethod.map(\.id) == ["DIFFERENT-PHONE"]
+        }
         try await wait("missing retries exhausted") { !missingStore.hasPendingReconnect }
-        try check(missingSource.readCount - reads == 3 && launches("DIFFERENT-PHONE").isEmpty && launches(missing.serial).count == 1, "three bounded discovery retries never substitute a different connected phone")
+        try check(missingSource.readCount - reads == 4 && launches("DIFFERENT-PHONE").isEmpty && launches(missing.serial).count == 1,
+                  "one home refresh and three bounded recovery probes never substitute a different connected phone")
         missingSource.set([missing])
         try write("", serial: missing.serial, suffix: "command")
         try await refresh(missingStore)

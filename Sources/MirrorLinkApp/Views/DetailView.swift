@@ -31,7 +31,8 @@ struct DetailView: View {
                 }
 
                 if store.devices.contains(where: { device in
-                    store.isMirroring(for: device.id) && !store.devicesForConnectionMethod.contains(where: { $0.id == device.id })
+                    device.state != .offline && store.isMirroring(for: device.id)
+                        && !store.devicesForConnectionMethod.contains(where: { $0.id == device.id })
                 }) {
                     Text(L10n.tr("切换此手机的连接方式前，请先停止原投屏。")).foregroundStyle(.secondary)
                 }
@@ -77,29 +78,17 @@ private struct DeviceSessionRow: View {
     @ObservedObject var store: MirrorSessionStore
 
     private var state: MirrorSessionState {
-        store.sessionState(for: device)
+        store.deviceListState(for: device)
     }
 
-    private var connection: AndroidDevice? { store.connectedDevice(for: device.id) }
-
     private var guidance: String? {
-        if device.isWireless {
-            guard let connection else { return L10n.tr("连接已断开，请重新连接手机。") }
-            return connection.state == .ready ? nil : L10n.tr("请解锁手机后重新连接。")
-        }
-        guard let connection else {
-            return L10n.tr("连接已断开，请重新插好数据线。")
-        }
-        switch connection.state {
-        case .ready: return nil
-        case .unauthorized: return L10n.tr("请解锁手机，允许 USB 调试。")
-        case .offline, .unknown: return L10n.tr("请解锁手机，重新插好数据线。")
-        }
+        guard device.state != .ready else { return nil }
+        if device.isWireless { return L10n.tr("请解锁手机后重新连接。") }
+        return device.state == .unauthorized ? L10n.tr("请解锁手机，允许 USB 调试。") : L10n.tr("请解锁手机，重新插好数据线。")
     }
 
     private var statusTitle: String {
-        if state == .idle { return connection?.state.title ?? L10n.tr("已断开") }
-        return state.title
+        state == .idle ? device.state.title : state.title
     }
 
     var body: some View {

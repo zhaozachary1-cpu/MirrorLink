@@ -54,6 +54,8 @@ final class MirrorSessionStore: ObservableObject {
     private var shuttingDown = false
     private var hasResolvedInitialSelection = false
     private var refreshRequested = false
+    // Diagnostics keep the last session result. Home shows failures only for the current connection.
+    private var disconnectedSessions: Set<AndroidDevice.ID> = []
 
     init(
         paths: ToolPaths? = ToolPaths.discover(),
@@ -231,7 +233,7 @@ final class MirrorSessionStore: ObservableObject {
         devices.filter { $0.state == .ready }
     }
 
-    /// Show every detected phone directly, retaining session controls on removal.
+    /// Settings retain session details even after a phone has been unplugged.
     var displayedDevices: [AndroidDevice] {
         var visible = sessionDevices
         for device in devices {
@@ -244,7 +246,9 @@ final class MirrorSessionStore: ObservableObject {
     }
 
     var devicesForConnectionMethod: [AndroidDevice] {
-        displayedDevices.filter(connectionMethod.accepts)
+        devices.filter { device in
+            device.state != .offline && connectionMethod.accepts(runningSessions[device.id]?.device ?? device)
+        }.sorted { $0.logLabel.localizedStandardCompare($1.logLabel) == .orderedAscending }
     }
 
     var runningCount: Int { runningSessions.count }
@@ -295,6 +299,13 @@ final class MirrorSessionStore: ObservableObject {
 
     func sessionState(for device: AndroidDevice) -> MirrorSessionState {
         resolvedSessionState(for: device.id)
+    }
+
+    func deviceListState(for device: AndroidDevice) -> MirrorSessionState {
+        if disconnectedSessions.contains(device.id), runningSessions[device.id] == nil, reconnectRequests[device.id] == nil {
+            return .idle
+        }
+        return sessionState(for: device)
     }
 
     private func resolvedSessionState(for deviceID: AndroidDevice.ID) -> MirrorSessionState {
@@ -385,13 +396,21 @@ final class MirrorSessionStore: ObservableObject {
                 self.isRefreshing = false
                 guard !self.shuttingDown else { return }
 
-                guard self.connectionMethod == method else {
+                guard self.connectionMethod == method, !self.refreshRequested else {
                     self.refreshRequested = false
                     self.refresh()
                     return
                 }
                 let resolvedDevices = self.reconcileDeviceIdentities(snapshot.rawRoutes.filter(method.accepts))
                 let changed = self.devices != resolvedDevices
+                let present = Set(resolvedDevices.filter { $0.state != .offline }.map(\.id))
+                for (id, device) in self.sessionDevices where method.accepts(device) {
+                    if !present.contains(id) {
+                        self.disconnectedSessions.insert(id)
+                    } else if self.runningSessions[id] != nil {
+                        self.disconnectedSessions.remove(id)
+                    }
+                }
                 self.devices = resolvedDevices
                 self.lastRefresh = Date()
                 self.toolchainAvailable = paths.isUsable
@@ -412,10 +431,6 @@ final class MirrorSessionStore: ObservableObject {
 
                 if changed || !silent {
                     self.appendLog(resolvedDevices.isEmpty ? L10n.tr("没有发现已连接设备。可使用 USB 或“无线连接”。") : L10n.tr("发现 %@ 台设备（USB / Wi-Fi）。", String(resolvedDevices.count)))
-                }
-                if self.refreshRequested {
-                    self.refreshRequested = false
-                    self.refresh()
                 }
             }
         }
@@ -663,6 +678,7 @@ final class MirrorSessionStore: ObservableObject {
     private func startSession(for device: AndroidDevice, paths: ToolPaths, quality: MirrorQualityProfile? = nil,
                               options: DevicePreferences? = nil, placement: MirrorWindowPlacement? = nil,
                               recording: RecordingJob? = nil, reconnect: ReconnectRequest? = nil) {
+        disconnectedSessions.remove(device.id)
         failureMessages[device.id] = nil
         let options = options ?? preferences(for: device)
         let profile = quality ?? options.qualityProfile ?? qualityProfile
@@ -864,6 +880,14 @@ final class MirrorSessionStore: ObservableObject {
         }
 
         let disconnected = process.terminationStatus == 2 || session.reportedDisconnect
+        if disconnected && !session.stopRequested && process.terminationStatus != 0 {
+            disconnectedSessions.insert(deviceID)
+            if connectionMethod.accepts(session.device) {
+                // Another route may already serve the same phone.
+                devices.removeAll { $0.id == deviceID && $0.serial == session.device.serial && $0.adbSocket == session.device.adbSocket }
+                refresh()
+            }
+        }
         if !session.stopRequested && !shuttingDown && process.terminationStatus != 0
             && (disconnected || (session.reconnect != nil && videoStatuses[deviceID]?.initialResolution == nil)) {
             if scheduleReconnect(after: session) { return }

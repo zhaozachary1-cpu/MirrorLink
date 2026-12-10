@@ -100,6 +100,9 @@ private struct DeviceSettingsRow: View {
                     Text(store.isPresentationMode(for: device) ? L10n.tr("投屏中断，请重试。") : message)
                         .font(.caption).foregroundStyle(.red)
                 }
+                if store.reconnectStatus(for: device.id) != nil {
+                    Button(L10n.tr("取消恢复")) { store.cancelReconnect(for: device.id) }
+                }
                 if store.isMirroring(for: device.id) {
                     Button(L10n.tr("重新投屏")) { store.restartMirroring(for: device.id) }
                         .disabled(store.sessionState(for: device) == .stopping)
