@@ -1,3 +1,14 @@
+# 镜连 MirrorLink 0.6.2 · Build 27
+
+- 在当前投屏窗口按 **⇧⌘S** 或点相机即可截图。可裁剪、画框、加箭头和文字，按回车将图片复制到 Mac 剪贴板。
+- 在「更多投屏操作」中选择「熄灭手机屏幕」，仍可在 Mac 上查看和操作手机。需要时可从同一菜单点亮屏幕。
+- 在「更多投屏操作」中开启浏览器旁观，同一局域网的同事可通过链接观看当前手机画面。旁观只读、无声，使用未加密的本地 HTTP，请在可信网络中分享。结束旁观、关闭投屏或满一小时后，链接失效。
+- 有线或无线连接断开后，首页会移除该手机。重新连接后可再次开始投屏。仅关闭投屏窗口时，已连接的手机仍保留在首页。
+
+**English** — Press **⇧⌘S** in the active mirror window to capture, annotate and copy a screenshot. The More menu can turn the phone display off or on while mirroring, or start a read-only, audio-free browser view on a trusted local network. Sharing uses local HTTP and ends when stopped, when the mirror closes, or after one hour. Disconnected phones leave the home screen and return when reconnected.
+
+旧版用户可点击「检查更新」。Build 27 也支持从 0.6.2 的 Build 25 和 26 验收版升级。首次安装请下载完整 DMG，将镜连拖入「应用程序」。这是未经 Apple 公证的免费社区版。更新清单和更新包使用原有 Sparkle Ed25519 密钥签名。
+
 # MirrorLink 0.6.1 · Build 24
 
 - 在主窗口选择「有线连接」或「无线连接」。镜连记住上次的选择；无线发现、扫码和手动配对集中在无线页。
